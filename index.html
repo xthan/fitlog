@@ -2,450 +2,691 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#fafafa">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#f5f7fb">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 34'%3E%3Cpath fill='%23ff7221' d='M9 2H37L33 10H6Z'/%3E%3Cpath fill='%232963ef' d='M5 13H29L25 21H12L8 32H0Z'/%3E%3C/svg%3E">
     <title>FitLog | 悦动记录</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <script>
-    tailwind.config = {
-        darkMode: 'class',
-        theme: {
-            extend: {
-                fontFamily: {
-                    display: ['Outfit', 'Noto Sans SC', 'sans-serif'],
-                    body: ['Noto Sans SC', 'sans-serif'],
-                    mono: ['JetBrains Mono', 'monospace'],
-                }
-            }
-        }
-    }
-    </script>
     <style>
-        :root {
-            --safe-top: env(safe-area-inset-top);
-            --safe-bottom: env(safe-area-inset-bottom);
-            --accent: #ea580c;
-            --accent-rgb: 234, 88, 12;
-        }
-        html.dark {
-            --accent: #fb923c;
-            --accent-rgb: 251, 146, 60;
-            color-scheme: dark;
-        }
-        * { -webkit-tap-highlight-color: transparent; }
-        body { font-family: 'Noto Sans SC', sans-serif; }
-        .font-display { font-family: 'Outfit', 'Noto Sans SC', sans-serif; }
-        .mono { font-family: 'JetBrains Mono', monospace; }
+/* Theme & touch targets */
+:root {
+    --bg: #f5f7fb;
+    --surface: #fff;
+    --field: #f1f4f9;
+    --line: #e5eaf2;
+    --ink: #15213a;
+    --muted: #64738b;
+    --soft: #eff4ff;
+    --blue: #215de3;
+    --orange: #ff6b19;
+    --active: #ec5d0b;
+    --red: #c83b36;
+    --pad: clamp(16px, 4.8vw, 24px);
+    --top: env(safe-area-inset-top, 0px);
+    --bottom: env(safe-area-inset-bottom, 0px);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-variant-numeric: tabular-nums;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+}
+:root.dark {
+    color-scheme: dark;
+    --bg: #0e1525;
+    --surface: #192338;
+    --field: #233049;
+    --line: #2a3952;
+    --ink: #f3f6ff;
+    --muted: #a7b5cd;
+    --soft: #1d335b;
+    --blue: #8db4ff;
+    --active: #ff904c;
+    --red: #ff8b87;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden], .symbols, :empty:is(#edit-exercises, #header-banner, #toasts) { display: none !important; }
+body, h1, h2, h3, p { margin: 0; }
+body { overflow: hidden; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+h2 { font-size: 21px; line-height: 1.35; letter-spacing: -.5px; }
+h3 { font-size: 17px; }
+p { font-size: 14px; line-height: 1.65; color: var(--muted); overflow-wrap: anywhere; }
+a { color: var(--blue); }
+button, select, input, textarea { font: inherit; color: inherit; margin: 0; min-width: 0; border: 0; }
+button, select, [type="date"], [type="time"] { cursor: pointer; }
+button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: transparent; font-weight: 600; padding: 0; min-height: 44px;
+    touch-action: manipulation; transition: transform .12s, background-color .16s;
+}
+button:active { transform: scale(.965); }
+button:disabled { opacity: .32; cursor: default; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+.icon-btn { width: 44px; flex-shrink: 0; border-radius: 50%; }
+.primary, .secondary, .danger { padding: 10px 12px; border-radius: 13px; line-height: 1.4; }
+.primary { color: #fff; background: var(--orange); font-weight: 700; }
+.primary.blue { background: #2865ee; }
+.secondary { background: var(--soft); color: var(--blue); }
+.link { font-size: 14px; color: var(--blue); }
+.link .icon { width: 18px; }
+.danger { color: var(--red); font-size: 14px; }
+label { display: block; color: var(--muted); font-size: 13px; font-weight: 550; min-width: 0; }
+input, textarea, select {
+    color: var(--ink); background: var(--field); width: 100%; display: block; min-height: 46px;
+    padding: 10px 12px; line-height: 1.4; border-radius: 12px; font-size: 16px; font-weight: 500;
+}
+input::-webkit-date-and-time-value { text-align: left; }
+input::-webkit-inner-spin-button { appearance: none; }
+select:not(#log-range) {
+    appearance: none; -webkit-appearance: none; padding-right: 27px;
+    background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237987a2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 8px center no-repeat;
+}
+textarea { resize: vertical; }
+::placeholder { color: var(--muted); opacity: .85; font-weight: 400; }
+label :is(input, select, textarea) { margin-top: 7px; }
+.stack, .tab-content.active { display: flex; flex-direction: column; gap: 16px; }
+.stack > *, .tab-content > * { flex-shrink: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.three { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.card {
+    background: var(--surface); box-shadow: 0 3px 14px rgba(40,65,110,.045);
+    border: 1px solid transparent; border-radius: 20px; padding: 18px;
+}
+.dark .card { border-color: var(--line); }
 
-        /* Glass morphism */
-        .glass {
-            background: rgba(255,255,255,0.75);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(0,0,0,0.06);
-        }
-        html.dark .glass {
-            background: rgba(20,20,22,0.82);
-            border-color: rgba(255,255,255,0.06);
-        }
-        .glass-card {
-            background: rgba(255,255,255,0.9);
-            border: 1px solid rgba(0,0,0,0.04);
-            border-radius: 1.25rem;
-        }
-        html.dark .glass-card {
-            background: rgba(28,28,32,0.65);
-            border-color: rgba(255,255,255,0.05);
-        }
+/* Shell */
+#app, #editor-overlay {
+    display: flex; flex-direction: column; margin: auto; max-width: 560px;
+    height: 100vh; height: 100dvh; padding-top: var(--top); background: var(--bg);
+}
+.bar { display: flex; align-items: center; flex: none; height: 72px; padding: 0 calc(var(--pad) - 9px) 0 var(--pad); }
+.brand {
+    margin-right: auto; flex-shrink: 0; gap: 4px; font: italic 1000 25px/1 Arial, sans-serif;
+    letter-spacing: -1.35px; -webkit-text-stroke: 1px;
+}
+.brand svg { width: 34px; height: 32px; }
+#header-banner {
+    font-size: 13px; color: var(--muted); margin: 0 auto 0 14px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.brand:has(+ #header-banner:not(:empty)) { margin-right: 0; }
+#quick-timer .icon, #settings .icon { width: 24px; height: 24px; }
+#settings.selected { background: var(--soft); color: var(--blue); }
+@media (hover: hover) { .icon-btn:hover { background: var(--soft); color: var(--blue); } }
+main, #editor-scroll { overflow-y: auto; flex: 1; overscroll-behavior: contain; padding: 4px var(--pad) 28px; scrollbar-width: none; }
+main::-webkit-scrollbar, #editor-scroll::-webkit-scrollbar, #edit-groups::-webkit-scrollbar { display: none; }
+.tab-content { display: none; }
+.tab-content.active { animation: enter .2s ease-out; }
+nav {
+    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -4px 20px #28416e05;
+    flex: none; display: flex; padding: 4px 6px calc(4px + var(--bottom)); z-index: 1;
+}
+nav button { flex: 1; gap: 4px; height: 60px; flex-direction: column; font-size: 12px; font-weight: 500; color: var(--muted); }
+nav .icon { width: 23px; height: 23px; }
+nav [aria-current] { color: var(--active); font-weight: 700; }
+nav [aria-current] .icon { stroke-width: 2.35; }
+nav [data-nav=home][aria-current] .icon { fill: #ff781c22; }
+@keyframes enter { from { opacity: 0; transform: translateY(5px); } }
+#toasts { position: fixed; top: calc(10px + var(--top)); z-index: 5; width: 100%; padding: 0 15px; pointer-events: none; }
+#toasts div {
+    width: fit-content; max-width: 460px; background: #16223f; color: white; font-size: 14px; font-weight: 600;
+    padding: 11px 18px; border-radius: 16px; margin: 6px auto; box-shadow: 0 6px 30px #06142925; animation: enter .2s ease-out;
+}
+#toasts [data-type=error] { background: #b9332e; }
 
-        /* Scrollbar */
-        ::-webkit-scrollbar { width: 0; }
+/* Weekly overview */
+#tab-home { gap: 19px; }
+.hero {
+    overflow: hidden; isolation: isolate; position: relative; color: white;
+    background: linear-gradient(116deg,#174ee0 1%,#2e71fc 62%,#4288ff);
+    border-radius: 24px; padding: 20px 21px 15px; box-shadow: 0 7px 16px #2161dd1c;
+}
+.hero::before {
+    content: ""; position: absolute; z-index: -2; inset: 0;
+    background: radial-gradient(circle at 96% 13%,#78bdff55 0 19%,#77baff33 19.3% 34%,#7eaeff22 34.3% 48%,transparent 48.3%);
+}
+.hero-art { position: absolute; width: min(54%, calc(100% - 179px)); top: 0; right: 0; height: 148px; z-index: -1; }
+.hero h2 { font-weight: 600; font-size: 16px; letter-spacing: .2px; }
+.total { display: flex; align-items: baseline; gap: 9px; font-weight: 600; margin: 5px 0 6px; }
+.total b { font: 750 57px/1 -apple-system, BlinkMacSystemFont, Arial, sans-serif; letter-spacing: -2px; }
+.metrics { display: flex; gap: 9px; align-items: center; font-size: 13px; color: #edf4ff; }
+.metrics b { font-size: 16px; color: white; margin-inline: 1px; }
+.metrics::before { content: ""; order: 1; height: 12px; width: 1px; background: #ffffff55; }
+.metrics span:last-child { order: 2; }
+.week { margin: 17px -6px 0; display: grid; grid-template-columns: repeat(7,1fr); position: relative; padding-top: 13px; }
+.week::before { content: ""; background: #ffffff38; position: absolute; inset: 0 6px auto; height: 1px; }
+.week button { flex-direction: column; gap: 5px; font-weight: 500; color: #e2ecff; font-size: 12px; }
+.week b { font-size: 16px; color: white; line-height: 32px; width: 32px; border-radius: 50%; position: relative; }
+.week button:focus-visible { outline-color: white; }
+.week .today b { background: var(--orange); box-shadow: 0 3px 9px #14286824; }
+#btn-new-workout {
+    background: linear-gradient(105deg,#ff791f,#ff6416); margin-top: 16px; width: 100%; min-height: 55px;
+    border-radius: 17px; box-shadow: 0 6px 14px rgba(255,105,24,.17); font-size: 18px; gap: 7px;
+}
+#btn-new-workout .icon { stroke-width: 2.6; width: 24px; height: 24px; }
+.section-heading { margin: 0 2px 9px; }
+.filter { display: flex; position: relative; align-items: center; gap: 4px; font-size: 14px; min-height: 44px; }
+.filter .icon { width: 16px; }
+.filter select { position: absolute; inset: 0; height: 100%; opacity: 0; margin: 0; }
+.filter:focus-within { outline: 2px solid var(--blue); }
+.empty { text-align: center; padding: clamp(12px,4vh,44px) 0 20px; }
+.empty svg { width: 148px; max-height: 14vh; margin: 0 auto 14px; display: block; }
+.empty h3 { font-size: 16px; margin-bottom: 6px; }
+.empty p { font-size: 13px; }
+#log-list { gap: 13px; }
+.entry { padding: 16px; }
+.entry-title { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; }
+.entry-title strong { display: block; font-size: 16px; }
+.entry-title small { display: block; margin-top: 3px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.entry-title > .icon:last-child { margin-left: auto; color: var(--muted); width: 18px; }
+.entry-badge { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--soft); color: var(--blue); }
+.entry-badge svg.icon { width: 25px; height: 25px; transform: rotate(-35deg); }
+.entry .exercise:first-of-type { border-top: 1px solid var(--line); padding-top: 13px; margin-top: 14px; }
+.exercise span { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
+.exercise i { font-size: 13px; font-style: normal; font-weight: 500; background: var(--field); border-radius: 6px; padding: 3px 7px; }
+.exercise em { color: var(--muted); font-size: 12px; font-style: normal; }
+.entry p { margin-top: 12px; font-size: 13px; white-space: pre-line; }
+.more { width: 100%; }
 
-        /* Tabs */
-        .tab-content { display: none; }
-        .tab-content.active { display: block; animation: fadeUp 0.35s cubic-bezier(0.16,1,0.3,1); }
+/* Calendar, charts and settings */
+.days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); text-align: center; gap: 6px 2px; }
+.weekdays { margin: 14px 0 8px; font-size: 13px; color: var(--muted); }
+.days button { padding-bottom: 6px; position: relative; border-radius: 13px; font-size: 15px; font-weight: 550; }
+.days button.today { color: var(--active); box-shadow: inset 0 0 0 1.5px var(--orange); }
+.days button.selected { background: var(--soft); color: var(--blue); font-weight: 750; }
+#tab-sleep .days button.marked::after, .legend span::before { content:""; display: inline-block; background: var(--dot, var(--blue)); border-radius: 50%; width: 6px; height: 6px; }
+#tab-sleep .marked::after { position: absolute; bottom: 4px; }
+.refreshed, .legend span:first-child { --dot: #1cb588; }
+.tired, .legend span:last-child { --dot: var(--orange); }
+.legend { display: flex; gap: 18px; margin-top: 16px; font-size: 12px; justify-content: center; }
+.legend span::before { margin-right: 5px; vertical-align: 2px; }
+.prs .card { padding: 16px 2px; color: var(--muted); text-align: center; font-size: 13px; }
+.prs b { display: block; font-size: 24px; color: var(--ink); margin: 5px auto 0; }
+.chart h3 { font-size: 16px; }
+.chart > div { position: relative; margin-top: 18px; }
+.chart canvas { width: 100%; }
+.chart p { padding: 22px 0; text-align: center; }
+#sleep-date { width: auto; max-width: 58%; background: var(--surface); }
+.lib-row { display: flex; align-items: center; padding-block: 4px; }
+.lib-row button { width: 40px; color: var(--muted); }
+.lib-row .icon { width: 18px; }
+[data-lib-move="-1"] .icon { transform: rotate(180deg); }
+#tab-settings h3 { display: flex; gap: 6px; align-items: center; }
+#tab-settings h3 .icon { color: var(--blue); }
+#tab-settings .cols button { font-size: 14px; padding-inline: 4px; }
+#btn-theme-toggle { width: 52px; background: var(--line); border-radius: 26px; position: relative; min-height: 31px; }
+#btn-theme-toggle::after { content: ""; background: white; width: 25px; height: 25px; position: absolute; left: 3px; border-radius: 50%; box-shadow: 0 1px 5px #0002; transition: transform .2s; }
+.dark #btn-theme-toggle { background: var(--orange); }
+.dark #btn-theme-toggle::after { transform: translateX(21px); }
+.credits { text-align: center; font-size: 12px; }
 
-        /* Nav */
-        nav { padding-bottom: calc(6px + var(--safe-bottom)); height: calc(56px + var(--safe-bottom)); }
-        main { padding-bottom: calc(64px + var(--safe-bottom)); }
-        .header-pt { padding-top: max(2.75rem, calc(1rem + var(--safe-top))); }
-        .nav-item.active svg { stroke-width: 2; }
-        .nav-item.active .nav-label { color: var(--accent); }
-        .nav-item.active .nav-indicator { transform: scaleX(1) !important; }
+/* Workout editor */
+#editor-overlay { position: fixed; inset: 0; z-index: 3; animation: enter .18s ease-out; }
+#editor-overlay .bar { padding: 0 var(--pad); height: 64px; justify-content: space-between; }
+#editor-overlay .bar button { width: 68px; }
+#btn-editor-cancel { color: var(--muted); justify-content: flex-start; }
+#editor-title { font-size: 18px; }
+#editor-scroll { padding: 8px var(--pad) calc(30px + var(--bottom)); gap: 12px; }
+#editor-scroll .card { padding: 16px; }
+.edit-meta { grid-template-columns: 1.8fr 1fr; }
+#edit-count { color: var(--blue); }
+#edit-exercises { gap: 12px; }
+.set-card { scroll-margin-block: 8px; }
+.set-card h3 { overflow-wrap: anywhere; font-size: 16px; }
+.set-card .row { margin-top: -6px; }
+[data-editor-rmex] { color: var(--red); font-size: 13px; min-width: 42px; }
+.set-row { display: grid; grid-template-columns: 23px repeat(var(--fields),minmax(0,1fr)) 32px; gap: 6px; text-align: center; align-items: center; margin-top: 7px; color: var(--muted); font-size: 14px; }
+.set-row input { text-align: center; font-weight: 600; padding-inline: 5px; }
+[data-editor-addset] { width: 100%; font-size: 14px; margin-top: 12px; }
+#picker { gap: 12px; }
+.search { position: relative; }
+.search input { padding-left: 38px; margin: 0; }
+.search .icon { position: absolute; left: 12px; top: 13px; width: 19px; height: 19px; }
+#edit-lib-grid { gap: 9px; overflow-y: auto; max-height: 300px; grid-auto-rows: max-content; }
+#edit-lib-grid p { grid-column: 1 / -1; padding: 18px 0; text-align: center; }
+#edit-lib-grid .icon { width: 17px; height: 17px; color: var(--group); }
+#timer-widget { width: min(340px, 92%); color: var(--ink); padding: 14px 20px 20px; }
+#timer-widget::backdrop { background: #0b1d3c77; }
+.clock { width: 156px; margin: 10px auto 18px; position: relative; }
+.clock svg { display: block; }
+.clock b { font-size: 34px; position: absolute; inset: 0; display: grid; place-items: center; }
+#timer-widget .cols { grid-template-columns: repeat(4,1fr); gap: 7px; }
+#timer-widget .cols button { font-size: 14px; padding: 0; }
+#timer-widget [aria-pressed=true] { background: var(--blue); color: var(--surface); }
+#btn-timer-action { width: 100%; min-height: 49px; }
+/* Keep one colour per body group across the calendar, editor and history. */
+.group-dot {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none;
+    background: var(--group); vertical-align: middle;
+}
+.group-tag {
+    display: inline-flex; align-items: center; gap: 6px; color: var(--ink);
+    border-radius: 8px; font-size: 12px; font-weight: 600; padding: 4px 8px;
+    background: var(--field); background: color-mix(in srgb,var(--group) 12%,var(--surface));
+}
+.day-dots {
+    position: absolute; display: flex; align-items: center; justify-content: center;
+    bottom: 4px; left: 50%; transform: translateX(-50%); gap: 2px; font-size: 11px; line-height: 7px;
+}
+.day-dots .group-dot { width: 7px; height: 7px; }
 
-        /* Animations */
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes scaleIn {
-            from { opacity: 0; transform: scale(0.96); }
-            to { opacity: 1; transform: scale(1); }
-        }
-        @keyframes toastIn {
-            from { opacity: 0; transform: translateY(-16px) scale(0.95); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes toastOut {
-            to { opacity: 0; transform: translateY(-8px) scale(0.97); }
-        }
-        @keyframes ringPulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.4); }
-            50% { box-shadow: 0 0 0 8px rgba(var(--accent-rgb), 0); }
-        }
-        .toast-enter { animation: toastIn 0.3s cubic-bezier(0.16,1,0.3,1); }
-        .toast-exit { animation: toastOut 0.25s ease-out forwards; }
-        .card-press:active { transform: scale(0.98); transition: transform 0.1s; }
+.week b .day-dots { bottom: -5px; gap: 3px; }
+.week .day-dots .group-dot { box-shadow: 0 0 0 1.2px white; }
+.day-dots.many { width: 33px; gap: 2px; flex-wrap: wrap; }
+.day-dots.many .group-dot { width: 5px; height: 5px; }
+.days button:has(.many) { padding-bottom: 11px; }
+.week .day-dots.many { bottom: -8px; gap: 2px; }
+.week .many .group-dot { box-shadow: 0 0 0 .8px white; }
+#calendar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px 16px; }
+#calendar-legend:not(:empty) { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 13px; }
+#calendar-legend span { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.entry .exercise { display: grid; grid-template-columns: minmax(0, 37%) 1fr; gap: 8px; align-items: start; font-size: 14px; margin-top: 11px; }
+.exercise b { font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: baseline; gap: 7px; padding-top: 2px; }
+.exercise i.group-dot { padding: 0; background: var(--group); }
+.exercise .set-value { font-size: 12px; line-height: 1.55; }
+.exercise i em { white-space: nowrap; }
+.set-card { box-shadow: inset 4px 0 var(--group), 0 3px 14px #28416e0b; }
+.set-card .set-options { margin: -3px 0 5px; }
+.set-card p { font-size: 12px; margin: 2px 0 8px; }
+.set-row.set-head { font-size: 12px; font-weight: 500; margin: 4px 0; }
 
-        /* Editor overlay */
-        #editor-overlay {
-            transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
-            transform: translateY(100%);
-        }
-        #editor-overlay.open { transform: translateY(0); }
+select.measure-select:not(#log-range) {
+    width: auto; max-width: 74%; font-size: 13px; padding: 7px 24px 7px 7px;
+    background-color: transparent; background-position: right 3px center; color: var(--blue);
+    min-height: 37px; text-align: right;
+}
+#edit-groups {
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px;
+    margin: 0; overflow: visible;
+}
+#edit-groups button {
+    font-size: 13px; font-weight: 550; padding-inline: 0; min-height: 38px; line-height: 1.4; gap: 5px;
+    border-radius: 11px; color: var(--ink); background: var(--field);
+}
+#edit-groups [aria-pressed=true] { background: var(--ink); color: var(--surface); }
 
-        /* Custom focus */
-        input:focus, select:focus, textarea:focus {
-            border-color: var(--accent) !important;
-            box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
-            outline: none;
-        }
+#edit-lib-grid button {
+    text-align: left; justify-content: space-between; overflow-wrap: anywhere; border-radius: 12px; gap: 4px; padding: 11px 10px; background: var(--field);
+    background: color-mix(in srgb,var(--group) 8%,var(--surface));
+}
+.dark #edit-lib-grid button { background: color-mix(in srgb,var(--group) 15%,var(--surface)); }
+#edit-lib-grid b { font-size: 14px; font-weight: 600; }
+#edit-lib-grid small { margin-top: 4px; color: var(--muted); font-size: 11px; display: flex; align-items: center; gap: 4px; }
+#edit-lib-grid .group-dot { width: 7px; height: 7px; }
 
-        /* Noise texture overlay for depth */
-        .noise::after {
-            content: '';
-            position: fixed;
-            inset: 0;
-            opacity: 0.015;
-            pointer-events: none;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-            z-index: -1;
-        }
-        html.dark .noise::after { opacity: 0.03; }
+#lib-count { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; white-space: nowrap; }
+#lib-search { background-color: var(--surface); }
+#lib-list { padding-block: 2px; }
+#lib-list summary { min-height: 59px; display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+#lib-list summary::-webkit-details-marker { display: none; }
+#lib-list summary .group-dot { width: 12px; height: 12px; }
+#lib-list summary b { font-size: 16px; flex: none; }
+#lib-list summary span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
+#lib-list summary small { color: var(--muted); font-size: 14px; }
+#lib-list summary .icon { width: 17px; color: var(--muted); }
+#lib-list details[open] summary .icon { transform: rotate(180deg); }
+#lib-list details[open] summary span { visibility: hidden; }
+#lib-list details + details, .lib-row { border-top: 1px solid var(--line); }
+#lib-list > p { padding-block: 22px; text-align: center; }
+.lib-info { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 6px 0 0 1px; }
+.lib-info b { display: flex; align-items: baseline; gap: 7px; font-weight: 550; font-size: 15px; }
+.lib-info select.measure-select:not(#log-range) {
+    text-align: left; width: auto; max-width: 100%; padding-left: 0; font-size: 12px;
+    color: var(--muted); min-height: 34px;
+}
+#timer-status { font-size: 13px; text-align: center; margin: 0 auto 15px; }
+#timer-widget .timer-controls { margin-top: 14px; display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+
+#quick-timer span:empty { display: none; }
+#quick-timer:has(span:not(:empty)) { width: auto; padding: 0 10px; border-radius: 20px; background: var(--soft); color: var(--blue); font-size: 15px; }
+#quick-timer:has(span:not(:empty)) .icon { width: 19px; }
+@media (max-width: 365px) {
+    .day-dots .group-dot { width: 6px; height: 6px; }
+    #lib-list summary { gap: 7px; }
+    #edit-lib-grid b { font-size: 13px; }
+    #edit-lib-grid button { padding: 9px 6px; }
+    .set-row { grid-template-columns: 18px repeat(var(--fields),minmax(0,1fr)) 28px; gap: 4px; }
+    .set-row.set-head { font-size: 11px; }
+    .lib-row button { width: 34px; }
+    .exercise b { gap: 5px; }
+    .bar { height: 62px; }
+    .hero { padding-inline: 15px; padding-top: 16px; }
+    .metrics { gap: 5px; font-size: 12px; }
+    .metrics b { font-size: 14px; }
+    .hero-art { width: calc(100% - 148px); top: -6px; }
+    .card, #editor-scroll .card { padding: 13px; }
+    .cols { gap: 7px; }
+    .entry-title small { font-size: 12px; }
+    input, select { padding-inline: 7px; }
+    .edit-meta { grid-template-columns: 1fr 72px; }
+    .three select:not(#log-range) { padding-inline: 7px 20px; background-position: right 4px center; }
+}
+@media (max-height: 690px) and (max-width: 599px) {
+    .bar { height: 58px; }
+    .hero { padding-block: 15px 11px; }
+    .total b { font-size: 46px; }
+    .hero-art { height: 122px; }
+    .week { margin-top: 10px; padding-top: 9px; }
+    .week button { gap: 1px; }
+    #tab-home { gap: 9px; }
+    #btn-new-workout { min-height: 50px; margin-top: 12px; }
+    .empty { padding-top: 3px; }
+    .empty svg { width: 95px; margin-bottom: 6px; }
+    nav button { height: 52px; }
+}
+@media (min-width: 600px) {
+    #app, #editor-overlay { border-inline: 1px solid var(--line); box-shadow: 0 0 90px #2147870e; }
+    .hero-art { width: 52%; right: 1%; }
+    .bar { height: 82px; }
+    .hero { padding: 24px 26px 18px; }
+}
+@media (min-width: 930px) {
+    #app { max-width: 1080px; box-shadow: none; border: none; }
+    #app > .bar { height: 88px; padding-right: 16px; }
+    #header-banner { max-width: min(15%, calc(32vw - 200px)); }
+    #app > nav { position: absolute; top: calc(14px + var(--top)); left: 50%; transform: translateX(-40%); width: 44%; max-width: 480px; border: none; background: transparent; box-shadow: none; padding: 0; }
+    nav button { gap: 7px; flex-direction: row; font-size: 15px; }
+    nav .icon { width: 20px; height: 20px; }
+    .tab-content { max-width: 600px; margin: auto; }
+    #tab-home.active { max-width: none; display: grid; grid-template-columns: .86fr 1fr; gap: 32px; align-items: start; }
+    .overview { position: sticky; top: 0; }
+    .section-heading { margin-top: -3px; }
+    .journal .empty { background: var(--surface); border-radius: 20px; padding: 60px 12px; }
+    #editor-overlay { box-shadow: 0 0 0 100vw #12234166; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::after { animation: none !important; transition: none !important; }
+}
     </style>
 </head>
-<body class="noise overflow-hidden" style="padding-top: env(safe-area-inset-top); background: #fafafa;">
-
-<!-- ═══ Toast Container ═══ -->
-<div id="toasts" class="fixed top-4 left-1/2 -translate-x-1/2 z-[999] flex flex-col gap-2 items-center pointer-events-none" style="padding-top: env(safe-area-inset-top)"></div>
-
-<!-- ═══ App Shell ═══ -->
-<div class="flex flex-col max-w-lg mx-auto relative overflow-hidden bg-zinc-50 dark:bg-zinc-950 shadow-2xl" style="height: calc(100vh - env(safe-area-inset-top));">
-
-    <!-- Header -->
-    <header class="z-30 glass sticky top-0 px-5 py-3 flex items-center gap-3">
-        <div class="flex items-center gap-2.5 shrink-0">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 via-red-500 to-rose-600 flex items-center justify-center shadow-lg shadow-orange-500/30 relative">
-                <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M6.5 6.5a2 2 0 0 1 3 0L12 9l2.5-2.5a2 2 0 0 1 3 0 2 2 0 0 1 0 3L15 12l2.5 2.5a2 2 0 0 1-3 3L12 15l-2.5 2.5a2 2 0 0 1-3-3L9 12 6.5 9.5a2 2 0 0 1 0-3Z"/>
-                    <path d="M12 4v1M12 19v1M4 12h1M19 12h1" stroke-width="2" opacity="0.5"/>
-                </svg>
-                <div class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-amber-400 rounded-full border-2 border-white dark:border-zinc-950 animate-pulse"></div>
-            </div>
-            <h1 class="text-lg font-display font-black tracking-tight text-zinc-900 dark:text-zinc-50">FITLOG</h1>
-        </div>
-        <div class="h-5 w-px bg-zinc-200 dark:bg-zinc-800"></div>
-        <p id="header-banner" class="text-xs text-zinc-400 dark:text-zinc-500 font-bold italic truncate flex-1"></p>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10 10.6 3a2 2 0 0 1 2.8 0L21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M9.5 16h5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M8 3v4m8-4v4M3 10h18M8 14h.1m4 0h.1m3.8 0h.1M8 17.5h.1m4 0h.1"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M3 13h4v7H3zM10 4h4v16h-4zM17 9h4v11h-4z"/></symbol>
+    <symbol id="i-sleep" viewBox="0 0 24 24"><path d="M20.95 13A9 9 0 0 1 11 3.05 9 9 0 1 0 20.95 13M17.5 3v5m-2.5-2.5h5"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M2 9v6M5 6h2v12H5Q4 18 4 17V7Q4 6 5 6M22 9v6m-3-9h-2v12h2q1 0 1-1V7q0-1-1-1M7 12h10"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2.4.1 2 3.5-1.3 2v2.8l1.3 2-2 3.5-2.4.1-2 1-1 2h-4l-1-2-2-1-2.4-.1-2-3.5 1.3-2v-2.8l-1.3-2 2-3.5L7 5Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><path d="M20.5 13a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0M10 1.5h4M12 4V2m6.5 5 1.7-2M12 13l3-3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L21 7l-4-4L4 16zM14 6l4 4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0M16 16l5 5"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M3.5 5 12 2l8.5 3v6q0 7-8.5 11-8.5-4-8.5-11ZM8 12l3 3 5-6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-12h-8Z"/></symbol>
+</svg>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="app">
+    <header class="bar">
+        <button class="brand" id="home-link" aria-label="FitLog 首页">
+            <svg viewBox="0 0 38 34" fill="currentColor" aria-hidden="true">
+                <path fill="#ff7221" d="M9 2H37L33 10H6Z"/>
+                <path fill="#2963ef" d="M5 13H29L25 21H12L8 32H0Z"/>
+            </svg>FITLOG
+        </button>
+        <span id="header-banner"></span>
+        <button class="icon-btn" id="quick-timer" aria-label="休息计时器"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg><span></span></button>
+        <button class="icon-btn" id="settings" aria-label="设置"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
     </header>
+    <main id="main-scroll">
+        <section id="tab-home" class="tab-content">
+            <div class="overview">
+                <section class="hero" aria-label="训练概览">
+                    <svg class="hero-art" viewBox="0 0 230 166" aria-hidden="true" fill="none">
+    <defs>
+        <linearGradient id="edge" x2="0" y2="1">
+            <stop stop-color="#ffedb0"/><stop offset=".1" stop-color="#ffad46"/>
+            <stop offset=".24" stop-color="#ff9121"/><stop offset=".27" stop-color="#ffcd76"/>
+            <stop offset=".3" stop-color="#ff7511"/><stop offset=".71" stop-color="#f74908"/>
+            <stop offset=".74" stop-color="#ff8424"/><stop offset=".78" stop-color="#c93d14"/><stop offset="1" stop-color="#822528"/>
+        </linearGradient>
+        <linearGradient id="face" x1="0" y1="0" x2=".85" y2="1">
+            <stop stop-color="#ffce72"/><stop offset=".45" stop-color="#ff922e"/><stop offset="1" stop-color="#ff5b09"/>
+        </linearGradient>
+        <linearGradient id="inner" x2=".3" y2="1">
+            <stop stop-color="#d74000"/><stop offset="1" stop-color="#ff842c"/>
+        </linearGradient>
+        <linearGradient id="metal" x2="0" y2="1">
+            <stop stop-color="#b8d0ff"/><stop offset=".22" stop-color="white"/>
+            <stop offset=".38" stop-color="#e2f3ff"/><stop offset=".68" stop-color="#7f9bda"/>
+            <stop offset=".84" stop-color="#4e64a8"/><stop offset="1" stop-color="#aac9ff"/>
+        </linearGradient>
+        <pattern id="grip" width="4" height="4" patternUnits="userSpaceOnUse">
+            <path d="m0 0 4 4m0-4L0 4" stroke="#3c4d92" stroke-width=".65"/>
+        </pattern>
+        <path id="hex" d="M-4-44Q0-47 4-44L24-25Q28-22 28-17V17Q28 22 24 25L4 44Q0 47-4 44L-24 25Q-28 22-28 17V-17Q-28-22-24-25Z"/>
+        <g id="plate">
+            <path d="M0-45.5H22Q25-45.5 28-42.5L46-25Q50-22 50-17V17Q50 22 46 25L26 44Q24 45.5 22 45.5H0Z" fill="url(#edge)"/>
+            <use href="#hex" x="19" stroke="#ffde85" stroke-opacity=".3" stroke-width="1.3"/>
+            <use href="#hex" x="3" stroke="#af3d20" stroke-opacity=".33" stroke-width="1.3"/>
+            <use href="#hex" fill="url(#face)" stroke="#ffb553" stroke-width="1.5"/>
+            <use href="#hex" transform="scale(.69)" fill="url(#inner)" stroke="#ffaf52" stroke-width="2"/>
+            <path d="M-11 13-4-14H12L10-6H1L0-2H8L6 5H-2L-4 13Z" fill="#fff1ca"/>
+        </g>
+        <g id="spark"><path d="M0-7Q.5-.5 6 0Q.5.5 0 7Q-.5.5-6 0Q-.5-.5 0-7" fill="white"/></g>
+    </defs>
+    <g stroke="white" stroke-linecap="round">
+        <path d="M9 122 163 10M18 143 211 5M75 155 230 45" stroke-opacity=".14" stroke-width="1"/>
+        <path d="M31 90 88 49M90 148 216 58" stroke-opacity=".12" stroke-width="12"/>
+        <path d="m58 64 26-19m42 84 31-22m6-4 19-14" stroke-opacity=".65" stroke-width="2.3"/>
+    </g>
+    <g transform="translate(117 83) rotate(-34)" style="filter:drop-shadow(-4px 9px 5px #0b267f66)">
+        <use href="#plate" x="42"/>
+        <rect x="23" y="-17" width="21" height="34" rx="5" fill="url(#metal)"/>
+        <ellipse cx="26" cy="0" rx="7" ry="17" fill="#697fc1"/>
+        <path d="M-49-12H26C34-12 34 12 26 12H-49Z" fill="url(#metal)"/>
+        <path d="M-28-12H18C24-12 24 12 18 12H-28Z" fill="url(#grip)" opacity=".32"/>
+        <rect x="-49" y="-17" width="21" height="34" rx="5" fill="url(#metal)"/>
+        <use href="#plate" x="-69"/>
+    </g>
+    <use href="#spark" x="47" y="41"/><use href="#spark" x="194" y="108"/>
+    <circle cx="172" cy="126" r="2.3" fill="white" opacity=".8"/>
+    <circle cx="99" cy="24" r="2" fill="#ffc85e"/>
+</svg>
 
-    <!-- Main -->
-    <main id="main-scroll" class="flex-1 overflow-y-auto bg-zinc-50 dark:bg-zinc-950">
-
-        <!-- ─── 首页 ─── -->
-        <div id="tab-home" class="tab-content active p-4 space-y-5 pt-4">
-            <div class="grid grid-cols-3 gap-2.5">
-                <div class="glass-card p-4 text-center relative overflow-hidden">
-                    <div id="stat-total" class="text-2xl font-display font-black mono text-zinc-900 dark:text-zinc-50">0</div>
-                    <div class="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 mt-1 tracking-wider">累计训练</div>
-                </div>
-                <div class="glass-card p-4 text-center relative overflow-hidden">
-                    <div id="stat-month" class="text-2xl font-display font-black mono text-zinc-900 dark:text-zinc-50">0</div>
-                    <div class="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 mt-1 tracking-wider">本月训练</div>
-                </div>
-                <div class="glass-card p-4 text-center relative overflow-hidden">
-                    <div class="flex items-center justify-center gap-0.5">
-                        <div id="stat-week" class="text-2xl font-display font-black mono">0</div>
+                    <h2>本周训练</h2>
+                    <div class="total"><b id="stat-week">0</b> 天</div>
+                    <div class="metrics">
+                        <span>本月 <b id="stat-month">0</b> 次</span>
+                        <span>累计 <b id="stat-total">0</b> 次</span>
                     </div>
-                    <div class="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 mt-1 tracking-wider">本周打卡</div>
-                </div>
+                    <div class="week" id="week"></div>
+                </section>
+                <button id="btn-new-workout" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>记录训练</span></button>
             </div>
-            <div class="flex justify-between items-center px-1">
-                <div>
-                    <h2 class="text-lg font-display font-black text-zinc-800 dark:text-zinc-100">训练日志</h2>
-                </div>
-                <button id="btn-new-workout" class="bg-gradient-to-r from-orange-500 to-amber-500 text-white px-5 py-2.5 rounded-xl text-xs font-black shadow-lg shadow-orange-500/20 active:scale-95 transition-transform">
-                    + 记一笔
-                </button>
-            </div>
-            <div id="log-list" class="space-y-3"></div>
-        </div>
-
-        <!-- ─── 日历 ─── -->
-        <div id="tab-calendar" class="tab-content p-4 space-y-4">
-            <div class="glass-card p-5">
-                <div class="flex justify-between items-center mb-5">
-                    <h2 id="calendar-title" class="text-lg font-display font-black text-zinc-800 dark:text-zinc-100"></h2>
-                    <div class="flex gap-1.5">
-                        <button id="cal-prev" class="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 active:scale-90 transition-transform text-sm font-bold">←</button>
-                        <button id="cal-next" class="w-9 h-9 flex items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-500 active:scale-90 transition-transform text-sm font-bold">→</button>
-                    </div>
-                </div>
-                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-zinc-300 dark:text-zinc-600 mb-2">
-                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
-                </div>
-                <div id="calendar-days" class="grid grid-cols-7 gap-y-2 gap-x-1 text-center"></div>
-            </div>
-            <div id="calendar-detail"></div>
-        </div>
-
-        <!-- ─── 睡眠 ─── -->
-        <div id="tab-sleep" class="tab-content p-4 space-y-5">
-            <div class="glass-card p-5 space-y-4">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-lg font-display font-black text-zinc-800 dark:text-zinc-100">睡眠记录</h2>
-                    <input type="date" id="sleep-date" class="text-xs font-bold bg-zinc-100 dark:bg-zinc-800 px-3 py-2 rounded-xl border-0 text-zinc-700 dark:text-zinc-300">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] text-zinc-400 font-bold block tracking-wider">入睡时间</label>
-                        <input type="time" id="sleep-start" class="w-full bg-zinc-100 dark:bg-zinc-800 rounded-xl px-3 py-2.5 font-bold mono text-sm border-0 text-zinc-800 dark:text-zinc-200">
-                    </div>
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] text-zinc-400 font-bold block tracking-wider">醒来时间</label>
-                        <input type="time" id="sleep-end" class="w-full bg-zinc-100 dark:bg-zinc-800 rounded-xl px-3 py-2.5 font-bold mono text-sm border-0 text-zinc-800 dark:text-zinc-200">
-                    </div>
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="bg-zinc-100 dark:bg-zinc-800 p-2.5 rounded-xl text-center">
-                        <label class="text-[9px] text-zinc-400 font-bold block mb-1">梦境</label>
-                        <input type="number" id="sleep-dreams" class="w-full bg-transparent text-center font-bold mono text-sm border-0 text-zinc-800 dark:text-zinc-200" value="0" min="0">
-                    </div>
-                    <div class="bg-zinc-100 dark:bg-zinc-800 p-2.5 rounded-xl text-center">
-                        <label class="text-[9px] text-zinc-400 font-bold block mb-1">中途醒来</label>
-                        <input type="number" id="sleep-wakes" class="w-full bg-transparent text-center font-bold mono text-sm border-0 text-zinc-800 dark:text-zinc-200" value="0" min="0">
-                    </div>
-                    <div class="bg-zinc-100 dark:bg-zinc-800 p-2.5 rounded-xl text-center">
-                        <label class="text-[9px] text-zinc-400 font-bold block mb-1">体感</label>
-                        <select id="sleep-tiredness" class="w-full bg-transparent text-center font-bold text-xs border-0 text-zinc-800 dark:text-zinc-200">
-                            <option value="refreshed">精神</option>
-                            <option value="normal" selected>正常</option>
-                            <option value="tired">疲惫</option>
+            <div class="journal">
+                <div class="row section-heading">
+                    <h2>训练日志</h2>
+                    <label class="filter"><span id="range-label"></span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+                        <select id="log-range" aria-label="筛选训练日志">
+                            <option value="all">全部时间</option>
+                            <option value="week">本周</option>
+                            <option value="month">本月</option>
+                            <option value="last">上月</option>
                         </select>
-                    </div>
+                    </label>
                 </div>
-                <button id="btn-save-sleep" class="w-full bg-gradient-to-r from-violet-500 to-indigo-500 text-white py-3 rounded-xl font-black text-xs active:scale-[0.98] transition-transform shadow-lg shadow-violet-500/20">保存睡眠记录</button>
+                <div id="log-list" class="stack"></div>
             </div>
-            <div class="glass-card p-5">
-                <h3 class="text-xs font-black text-violet-500 mb-3">睡眠时长趋势 (小时)</h3>
-                <canvas id="sleep-chart" height="150"></canvas>
+        </section>
+        <section id="tab-calendar" class="tab-content">
+            <div class="row"><h2>训练日历</h2><button class="link" id="cal-today">回到今天</button></div>
+            <div class="card calendar">
+                <div class="row">
+                    <h3 id="cal-title"></h3>
+                    <div><button id="cal-prev" class="icon-btn" aria-label="上个月"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><button id="cal-next" class="icon-btn" aria-label="下个月"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button></div>
+                </div>
+                <div class="days weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+                <div class="days" id="calendar-days"></div>
+                <div id="calendar-legend" aria-label="本月训练部位"></div>
             </div>
-            <div class="glass-card p-5">
-                <h3 class="text-xs font-black text-emerald-500 mb-3">睡眠质量趋势</h3>
-                <canvas id="sleep-quality-chart" height="150"></canvas>
+            <div class="stack" id="calendar-detail"></div>
+        </section>
+        <section id="tab-stats" class="tab-content">
+            <h2>训练统计</h2>
+            <div class="cols three prs">
+                <div class="card">深蹲 PR<b id="pr-squat"></b> kg</div>
+                <div class="card">卧推 PR<b id="pr-bench"></b> kg</div>
+                <div class="card">硬拉 PR<b id="pr-deadlift"></b> kg</div>
             </div>
-            <div class="glass-card p-5">
-                <div class="flex justify-between items-center mb-5">
-                    <h2 id="sleep-cal-title" class="text-lg font-display font-black text-zinc-800 dark:text-zinc-100">睡眠日历</h2>
-                    <div class="flex gap-1.5">
-                        <button id="sleepcal-prev" class="w-8 h-8 flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 rounded-lg text-zinc-500 text-sm font-bold">←</button>
-                        <button id="sleepcal-next" class="w-8 h-8 flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 rounded-lg text-zinc-500 text-sm font-bold">→</button>
-                    </div>
+            <div class="card chart"><h3>总训练容量 (kg)</h3><div><canvas id="volume-chart" role="img" aria-label="总训练容量 (kg)"></canvas></div></div>
+            <div class="card chart"><h3>深蹲、卧推与硬拉 (kg)</h3><div><canvas id="sbd-chart" role="img" aria-label="深蹲、卧推与硬拉 (kg)"></canvas></div></div>
+            <div class="card chart"><h3>体重 (kg)</h3><div><canvas id="weight-chart" role="img" aria-label="体重 (kg)"></canvas></div></div>
+            <div class="card chart"><h3>体脂率 (%)</h3><div><canvas id="fat-chart" role="img" aria-label="体脂率 (%)"></canvas></div></div>
+        </section>
+        <section hidden id="tab-sleep" class="tab-content">
+            <div class="row"><h2>睡眠记录</h2><input id="sleep-date" type="date" aria-label="睡眠日期"></div>
+            <div class="card stack">
+                <div class="cols">
+                    <label>入睡时间<input type="time" id="sleep-start"></label>
+                    <label>醒来时间<input type="time" id="sleep-end"></label>
                 </div>
-                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-zinc-300 dark:text-zinc-600 mb-2">
-                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                <div class="cols three">
+                    <label>梦境次数<input type="number" inputmode="numeric" id="sleep-dreams" min="0"></label>
+                    <label>中途醒来<input type="number" inputmode="numeric" id="sleep-wakes" min="0"></label>
+                    <label>体感<select id="sleep-tiredness"><option value="refreshed">精神</option><option value="normal">正常</option><option value="tired">疲惫</option></select></label>
                 </div>
-                <div id="sleep-calendar-days" class="grid grid-cols-7 gap-y-2 gap-x-1 text-center"></div>
-                <div class="mt-4 flex justify-center gap-4 text-[10px] font-bold text-zinc-400">
-                    <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-emerald-400"></div>精神</div>
-                    <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-blue-400"></div>正常</div>
-                    <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-amber-400"></div>疲惫</div>
-                </div>
+                <button class="primary blue" id="btn-save-sleep">保存睡眠记录</button>
             </div>
-        </div>
-
-        <!-- ─── 统计 ─── -->
-        <div id="tab-stats" class="tab-content p-4 space-y-5">
-            <div class="grid grid-cols-3 gap-2">
-                <div class="glass-card p-3 text-center">
-                    <div class="text-[10px] font-black text-rose-500 mb-1">深蹲 PR</div>
-                    <div id="pr-squat" class="text-lg font-display font-black mono text-zinc-800 dark:text-zinc-100">--</div>
+            <div class="card chart"><h3>睡眠时长 (小时)</h3><div><canvas id="sleep-chart" role="img" aria-label="睡眠时长 (小时)"></canvas></div></div>
+            <div class="card chart"><h3>睡眠质量</h3><div><canvas id="sleep-quality-chart" role="img" aria-label="睡眠质量"></canvas></div></div>
+            <div class="card calendar">
+                <div class="row">
+                    <h3 id="sleep-cal-title"></h3>
+                    <div><button id="sleep-cal-prev" class="icon-btn" aria-label="上个月"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><button id="sleep-cal-next" class="icon-btn" aria-label="下个月"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button></div>
                 </div>
-                <div class="glass-card p-3 text-center">
-                    <div class="text-[10px] font-black text-blue-500 mb-1">卧推 PR</div>
-                    <div id="pr-bench" class="text-lg font-display font-black mono text-zinc-800 dark:text-zinc-100">--</div>
-                </div>
-                <div class="glass-card p-3 text-center">
-                    <div class="text-[10px] font-black text-violet-500 mb-1">硬拉 PR</div>
-                    <div id="pr-deadlift" class="text-lg font-display font-black mono text-zinc-800 dark:text-zinc-100">--</div>
-                </div>
+                <div class="days weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+                <div class="days" id="sleep-calendar-days"></div>
+                <p class="legend"><span>精神</span><span>正常</span><span>疲惫</span></p>
             </div>
-            <div class="glass-card p-5"><h3 class="text-xs font-black text-zinc-800 dark:text-zinc-200 mb-3">总训练容量趋势 (KG)</h3><canvas id="volume-chart" height="180"></canvas></div>
-            <div class="glass-card p-5"><h3 class="text-xs font-black text-zinc-800 dark:text-zinc-200 mb-3">SBD 力量趋势 (KG)</h3><canvas id="sbd-chart" height="180"></canvas></div>
-            <div class="glass-card p-5"><h3 class="text-xs font-black text-orange-500 mb-3">体重变化 (KG)</h3><canvas id="weight-chart" height="150"></canvas></div>
-            <div class="glass-card p-5"><h3 class="text-xs font-black text-pink-500 mb-3">体脂比例 (%)</h3><canvas id="fat-chart" height="150"></canvas></div>
-        </div>
-
-        <!-- ─── 动作库 ─── -->
-        <div id="tab-library" class="tab-content p-4 space-y-4">
-            <div class="glass-card p-5 space-y-3">
-                <h3 class="text-[10px] font-black text-zinc-400 uppercase tracking-widest">添加动作</h3>
-                <input type="text" id="lib-new-name" placeholder="动作名称" class="w-full bg-zinc-100 dark:bg-zinc-800 rounded-xl px-4 py-3 text-sm font-bold border-0 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400">
-                <div class="flex gap-2">
-                    <select id="lib-new-group" class="flex-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl px-4 py-3 text-sm font-bold border-0 text-zinc-800 dark:text-zinc-200">
-                        <option>胸部</option><option>背部</option><option>腿部</option><option>肩部</option><option>手臂</option><option>核心</option><option>有氧</option>
-                    </select>
-                    <button id="btn-add-lib" class="bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 px-6 py-3 rounded-xl text-xs font-black active:scale-95 transition-transform">添加</button>
-                </div>
+        </section>
+        <section id="tab-library" class="tab-content">
+            <div class="row">
+                <h2>动作库 <span id="lib-count"></span></h2>
+                <button class="link" id="lib-toggle" aria-controls="lib-form" aria-expanded="false">＋ 新增动作</button>
             </div>
-            <div id="lib-list" class="glass-card overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800/50"></div>
-        </div>
-
-        <!-- ─── 设置 ─── -->
-        <div id="tab-settings" class="tab-content p-4 space-y-4">
-            <div class="bg-zinc-900 dark:bg-zinc-800/80 rounded-2xl p-5 text-white space-y-4">
-                <div class="flex items-center gap-3">
-                    <span class="text-lg">🛡️</span>
-                    <h3 class="font-display font-black">数据安全中心</h3>
-                </div>
-                <p class="text-[11px] text-zinc-400 font-bold leading-relaxed">定期备份 JSON 数据可防止丢失。备份文件支持跨设备导入恢复。</p>
-                <div class="grid grid-cols-2 gap-2">
-                    <button id="btn-export-json" class="bg-blue-600 py-3 rounded-xl text-xs font-black active:scale-95 transition-transform">导出 JSON 备份</button>
-                    <button id="btn-import-trigger" class="bg-zinc-700 py-3 rounded-xl text-xs font-black active:scale-95 transition-transform">从 JSON 恢复</button>
-                    <input type="file" id="import-file" class="hidden" accept=".json">
-                </div>
+            <form hidden class="card stack" id="lib-form">
+                <input type="text" id="lib-new-name" aria-label="动作名称" placeholder="动作名称" required>
+                <select id="lib-new-group" aria-label="训练部位"></select>
+                <select id="lib-new-mode" aria-label="默认计量方式"></select>
+                <button class="primary blue" id="btn-add-lib">添加到动作库</button>
+            </form>
+            <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="lib-search" placeholder="搜索动作、部位或器械" aria-label="搜索动作库"></label>
+            <div id="lib-list" class="card"></div>
+        </section>
+        <section id="tab-settings" class="tab-content">
+            <div class="row"><h2>设置</h2><button class="link" id="settings-close">完成</button></div>
+            <div class="card stack">
+                <h3><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> 数据备份</h3>
+                <p>记录保存在当前设备的浏览器里。更换设备或清理浏览器数据前，请先导出备份。</p>
+                <div class="cols"><button class="primary blue" id="btn-export-json">导出 JSON 备份</button><button class="secondary" id="btn-import-trigger">从备份恢复</button></div>
+                <input type="file" id="import-file" hidden accept=".json,application/json">
+                <button class="link" id="btn-export-md">导出 Markdown 训练日志</button>
             </div>
-            <div class="glass-card p-5 space-y-5">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-sm font-black text-zinc-800 dark:text-zinc-100">深色模式</h3>
-                        <p class="text-[10px] text-zinc-400 mt-0.5">切换应用外观主题</p>
-                    </div>
-                    <button id="btn-theme-toggle" class="w-12 h-7 rounded-full bg-zinc-200 dark:bg-orange-500 relative transition-colors duration-300">
-                        <div class="w-5 h-5 rounded-full bg-white shadow-md absolute top-1 left-1 dark:left-6 transition-all duration-300"></div>
-                    </button>
-                </div>
-                <div class="border-t border-zinc-100 dark:border-zinc-800 pt-5">
-                    <h3 class="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-3">个性化标语</h3>
-                    <textarea id="settings-banner" class="w-full bg-zinc-100 dark:bg-zinc-800 p-4 rounded-xl text-sm font-bold border-0 text-zinc-800 dark:text-zinc-200 resize-none" rows="2"></textarea>
-                    <button id="btn-save-banner" class="mt-3 w-full bg-gradient-to-r from-orange-500 to-amber-500 text-white py-3 rounded-xl font-black text-xs active:scale-[0.98] transition-transform">保存标语</button>
-                </div>
-                <div class="border-t border-zinc-100 dark:border-zinc-800 pt-5 space-y-2.5">
-                    <button id="btn-export-md" class="w-full p-4 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl text-xs font-black flex justify-between items-center">
-                        <span>导出 Markdown 预览</span><span>📄</span>
-                    </button>
-                    <button id="btn-clear-data" class="w-full p-4 bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400 rounded-xl text-xs font-black">清空所有数据</button>
-                </div>
+            <div class="card stack">
+                <div class="row"><h3>深色模式</h3><button id="btn-theme-toggle" role="switch" aria-checked="false" aria-label="深色模式"></button></div>
+                <label>个性化标语<textarea id="settings-banner" placeholder="写一句给自己的话" rows="2"></textarea></label>
+                <button class="secondary" id="btn-save-banner">保存标语</button>
             </div>
-            <div class="text-center space-y-2 py-8">
-                <p class="text-[10px] font-display font-black text-zinc-300 dark:text-zinc-700 uppercase tracking-[0.2em]">FitLog v3.0</p>
-                <p class="text-[11px] text-zinc-400 dark:text-zinc-600 font-bold">&copy; 2024-2026 Xintong Han</p>
-                <div class="flex justify-center gap-4 text-[11px] font-bold text-orange-500">
-                    <a href="https://xthan.github.io/fitlog/" target="_blank" class="hover:underline">Website</a>
-                    <a href="https://github.com/xthan/fitlog" target="_blank" class="hover:underline">GitHub</a>
-                </div>
-            </div>
-        </div>
+            <button id="btn-clear-data" class="danger">清空本机 FitLog 数据</button>
+            <p class="credits">FitLog · © 2024–2026 Xintong Han　<a href="https://github.com/xthan/fitlog" target="_blank" rel="noopener">GitHub</a></p>
+        </section>
     </main>
-
-    <!-- ═══ Editor Overlay ═══ -->
-    <div id="editor-overlay" class="fixed inset-0 z-[100] flex flex-col bg-zinc-50 dark:bg-zinc-950 hidden" style="top: env(safe-area-inset-top);">
-        <div class="glass px-5 py-2.5 flex justify-between items-center shrink-0 z-10">
-            <button id="btn-editor-cancel" class="text-zinc-400 font-bold text-sm px-1">取消</button>
-            <h2 id="editor-title" class="font-display font-black text-sm text-zinc-800 dark:text-zinc-100">记录训练</h2>
-            <button id="btn-editor-save" class="bg-gradient-to-r from-orange-500 to-amber-500 text-white px-5 py-1.5 rounded-full font-black text-xs shadow-lg shadow-orange-500/20">完成</button>
-        </div>
-        <div id="editor-scroll" class="flex-1 overflow-y-auto px-4 py-4 space-y-4 pb-24">
-            <div class="grid grid-cols-2 gap-2.5">
-                <div class="glass-card p-3"><label class="text-[10px] text-zinc-400 font-bold block mb-1">日期</label><input type="date" id="edit-date" class="w-full text-sm font-bold bg-transparent border-0 text-zinc-800 dark:text-zinc-200"></div>
-                <div class="glass-card p-3"><label class="text-[10px] text-zinc-400 font-bold block mb-1">心情</label><select id="edit-mood" class="w-full text-base font-bold bg-transparent border-0"><option>😊</option><option>🔥</option><option>😴</option><option>😤</option><option>🤕</option></select></div>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5">
-                <div class="glass-card p-3"><label class="text-[10px] text-zinc-400 font-bold block mb-1">体重 (KG)</label><input type="number" step="0.1" id="edit-weight" class="w-full text-sm font-bold mono bg-transparent border-0 text-zinc-800 dark:text-zinc-200" placeholder="0.0"></div>
-                <div class="glass-card p-3"><label class="text-[10px] text-zinc-400 font-bold block mb-1">体脂 (%)</label><input type="number" step="0.1" id="edit-fat" class="w-full text-sm font-bold mono bg-transparent border-0 text-zinc-800 dark:text-zinc-200" placeholder="0.0"></div>
-            </div>
-            <div id="edit-exercises" class="space-y-3"></div>
-
-            <!-- Rest Timer Toggle -->
-            <div class="flex items-center justify-center">
-                <button id="btn-timer-toggle" class="flex items-center gap-2 px-5 py-2.5 rounded-full glass-card text-xs font-black text-zinc-500 dark:text-zinc-400 active:scale-95 transition-transform">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    休息计时器
-                </button>
-            </div>
-
-            <!-- Quick Add Library (with search) -->
-            <div class="glass-card p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="font-display font-black text-zinc-800 dark:text-zinc-100 text-sm">动作库</h3>
-                </div>
-                <input type="text" id="edit-lib-search" placeholder="搜索动作..." class="w-full bg-zinc-100 dark:bg-zinc-800 rounded-xl px-4 py-2.5 text-xs font-bold border-0 mb-3 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400">
-                <div id="edit-lib-grid" class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto"></div>
-            </div>
-            <textarea id="edit-notes" placeholder="记录此刻的心情或备注..." class="w-full glass-card p-4 min-h-[80px] text-sm font-bold border-0 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 resize-none"></textarea>
-            <button id="btn-delete-log" class="w-full py-3.5 bg-red-50 dark:bg-red-900/20 text-red-500 dark:text-red-400 rounded-xl font-black text-xs hidden">删除本条记录</button>
-        </div>
-    </div>
-
-    <!-- ═══ Rest Timer Widget ═══ -->
-    <div id="timer-widget" class="fixed bottom-28 right-4 z-[200] hidden" style="margin-bottom: var(--safe-bottom)">
-        <div class="glass-card p-4 w-44 text-center shadow-2xl" style="animation: scaleIn 0.3s cubic-bezier(0.16,1,0.3,1)">
-            <button id="btn-timer-close" class="absolute top-2 right-3 text-zinc-400 text-lg font-bold leading-none">&times;</button>
-            <svg viewBox="0 0 100 100" class="w-20 h-20 mx-auto">
-                <circle cx="50" cy="50" r="44" fill="none" stroke-width="5" class="stroke-zinc-200 dark:stroke-zinc-700"/>
-                <circle id="timer-ring" cx="50" cy="50" r="44" fill="none" stroke-width="5" stroke-linecap="round" class="stroke-orange-500" style="stroke-dasharray:276.46;stroke-dashoffset:0" transform="rotate(-90 50 50)"/>
-            </svg>
-            <div id="timer-display" class="text-xl font-display font-black mono mt-2 text-zinc-800 dark:text-zinc-100">1:30</div>
-            <div class="flex gap-1.5 mt-2">
-                <button data-timer-set="60" class="flex-1 py-1.5 text-[10px] font-bold rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 active:scale-90 transition-transform">1:00</button>
-                <button data-timer-set="90" class="flex-1 py-1.5 text-[10px] font-bold rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 active:scale-90 transition-transform">1:30</button>
-                <button data-timer-set="120" class="flex-1 py-1.5 text-[10px] font-bold rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 active:scale-90 transition-transform">2:00</button>
-                <button data-timer-set="180" class="flex-1 py-1.5 text-[10px] font-bold rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-500 active:scale-90 transition-transform">3:00</button>
-            </div>
-            <button id="btn-timer-action" class="w-full mt-2 py-2 text-xs font-black rounded-lg bg-orange-500 text-white active:scale-95 transition-transform">开始</button>
-        </div>
-    </div>
-
-    <!-- ═══ Bottom Nav ═══ -->
-    <nav class="flex items-stretch glass absolute bottom-0 w-full z-50 border-t border-zinc-200/50 dark:border-zinc-800/50">
-        <button data-nav="home" class="nav-item active flex-1 flex flex-col items-center justify-center gap-0 py-1.5 relative">
-            <div class="nav-indicator absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] bg-orange-500 rounded-b-full transform scale-x-0 transition-transform"></div>
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
-            <span class="nav-label text-[9px] font-bold text-zinc-400 mt-0.5">首页</span>
-        </button>
-        <button data-nav="calendar" class="nav-item flex-1 flex flex-col items-center justify-center gap-0 py-1.5 relative">
-            <div class="nav-indicator absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] bg-orange-500 rounded-b-full transform scale-x-0 transition-transform"></div>
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-            <span class="nav-label text-[9px] font-bold text-zinc-400 mt-0.5">日历</span>
-        </button>
-        <button data-nav="sleep" class="nav-item flex-1 flex flex-col items-center justify-center gap-0 py-1.5 relative">
-            <div class="nav-indicator absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] bg-orange-500 rounded-b-full transform scale-x-0 transition-transform"></div>
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-            <span class="nav-label text-[9px] font-bold text-zinc-400 mt-0.5">睡眠</span>
-        </button>
-        <button data-nav="stats" class="nav-item flex-1 flex flex-col items-center justify-center gap-0 py-1.5 relative">
-            <div class="nav-indicator absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] bg-orange-500 rounded-b-full transform scale-x-0 transition-transform"></div>
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-            <span class="nav-label text-[9px] font-bold text-zinc-400 mt-0.5">统计</span>
-        </button>
-        <button data-nav="library" class="nav-item flex-1 flex flex-col items-center justify-center gap-0 py-1.5 relative">
-            <div class="nav-indicator absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] bg-orange-500 rounded-b-full transform scale-x-0 transition-transform"></div>
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span class="nav-label text-[9px] font-bold text-zinc-400 mt-0.5">动作库</span>
-        </button>
-        <button data-nav="settings" class="nav-item flex-1 flex flex-col items-center justify-center gap-0 py-1.5 relative">
-            <div class="nav-indicator absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[3px] bg-orange-500 rounded-b-full transform scale-x-0 transition-transform"></div>
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-            <span class="nav-label text-[9px] font-bold text-zinc-400 mt-0.5">设置</span>
-        </button>
+    <nav aria-label="主导航">
+            <button data-nav="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>首页</button>
+            <button data-nav="calendar"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>日历</button>
+            <button data-nav="stats"><svg class="icon" aria-hidden="true"><use href="#i-stats"/></svg>统计</button>
+            <button hidden data-nav="sleep"><svg class="icon" aria-hidden="true"><use href="#i-sleep"/></svg>睡眠</button>
+            <button data-nav="library"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg>动作库</button>
     </nav>
 </div>
+<div id="editor-overlay" role="dialog" aria-modal="true" aria-labelledby="editor-title" hidden>
+    <header class="bar">
+        <button id="btn-editor-cancel">返回</button>
+        <h2 id="editor-title">记录训练</h2>
+        <button id="btn-editor-save" class="primary">保存</button>
+    </header>
+    <div id="editor-scroll" class="stack">
+        <div class="card cols edit-meta">
+            <label>训练日期<input type="date" id="edit-date"></label>
+            <label>心情<select id="edit-mood"><option>😊</option><option>🔥</option><option>😴</option><option>😤</option><option>🤕</option></select></label>
+        </div>
+        <div class="row">
+            <h3>训练动作 <span id="edit-count"></span></h3>
+            <button class="link" id="btn-timer-toggle"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>休息计时</button>
+        </div>
+        <div id="edit-exercises" class="stack"></div>
+        <div class="card stack" id="picker">
+            <h3>添加动作</h3>
+            <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="edit-lib-search" placeholder="搜索动作或部位" aria-label="搜索动作或部位"></label>
+            <div id="edit-groups"></div>
+            <div class="cols" id="edit-lib-grid"></div>
+        </div>
+        <div class="card stack">
+            <div class="cols">
+                <label>体重 (kg)<input type="number" inputmode="decimal" step="0.1" id="edit-weight" placeholder="选填"></label>
+                <label>体脂率 (%)<input type="number" inputmode="decimal" step="0.1" id="edit-fat" placeholder="选填"></label>
+            </div>
+            <label>训练备注<textarea id="edit-notes" rows="2" placeholder="今天练得怎么样？"></textarea></label>
+        </div>
+        <button class="danger" id="btn-delete-log">删除本条训练</button>
+        <button class="danger" id="btn-delete-draft">丢弃草稿</button>
+    </div>
+</div>
+<dialog id="timer-widget" class="card" aria-labelledby="timer-title">
+    <div class="row"><h3 id="timer-title">休息计时</h3><button class="icon-btn" id="btn-timer-close" aria-label="关闭计时器"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="clock">
+        <svg viewBox="0 0 100 100" fill="none" stroke-width="5" aria-hidden="true">
+            <circle cx="50" cy="50" r="44" stroke="var(--field)"/>
+            <circle id="timer-ring" cx="50" cy="50" r="44" stroke="var(--orange)" stroke-linecap="round" stroke-dasharray="276.46" transform="rotate(-90 50 50)"/>
+        </svg>
+        <b id="timer-display" role="timer">2:00</b>
+    </div>
+    <p id="timer-status">离开后仍计时，返回时查看剩余时间</p>
+    <div class="cols">
+        <button class="secondary" data-timer-set="120">2 分钟</button>
+        <button class="secondary" data-timer-set="180">3 分钟</button>
+        <button class="secondary" data-timer-set="240">4 分钟</button>
+        <button class="secondary" data-timer-set="300">5 分钟</button>
+    </div>
+    <div class="timer-controls">
+        <button class="secondary" id="btn-timer-reset" disabled>重置</button>
+        <button class="primary" id="btn-timer-action">开始</button>
+    </div>
+</dialog>
+<template id="empty-art">
+    <svg aria-hidden="true" viewBox="0 0 174 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="87" cy="107" rx="59" ry="4" fill="#2f64e7" opacity=".1"/>
+        <path d="M31 88Q16 61 47 41T105 17Q138 18 146 58T135 92" fill="#669bff" opacity=".11"/>
+        <g transform="rotate(11 87 60)">
+            <rect x="55" y="17" width="68" height="87" rx="10" fill="#4075ec" stroke="#295cdf" stroke-width="2"/>
+            <rect x="60" y="22" width="57" height="76" rx="6" fill="#fff"/>
+            <path d="M75 18h7a7 7 0 0 1 14 0h7v10H75Z" fill="#a1c6ff" stroke="#4075ec" stroke-width="2.5"/>
+            <circle cx="89" cy="18" r="2" fill="white"/>
+            <path d="M69 43l3 3 5-7m-8 19 3 3 5-7" stroke="#ff751e" stroke-width="3.5"/>
+            <path d="M85 43h21m-21 15h14M70 74h33m-33 10h16" stroke="#c3d6fa" stroke-width="4"/>
+        </g>
+        <g transform="translate(122 83) rotate(-30)">
+            <path d="M-24 0H24" stroke="#345db7" stroke-width="6"/>
+            <path d="M-20-7V7M20-7V7" stroke="#e65915" stroke-width="6"/>
+            <path d="M-13-11V11M13-11V11" stroke="#ff8d32" stroke-width="9"/>
+            <path d="M-14-10V3M12-10V3" stroke="#ffd09a" stroke-width="2"/>
+        </g>
+        <path d="M28 40h10m-5-5v10m103-22h6m-3-3v6" stroke="#ff8524" stroke-width="3"/>
+        <path d="m32 72 5 1m-8 9 9-2m105-20 7-5" stroke="#80aaff" stroke-width="3"/>
+        <circle cx="52" cy="20" r="3" fill="#77a7ff"/>
+    </svg>
+</template>
 
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/hammer.min.js"></script>
+<script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script>
 'use strict';
 
@@ -456,17 +697,231 @@
 const STORAGE = {
     DATA: 'fitlog_v2_data',
     LIB: 'fitlog_lib_v2',
+    LIB_VERSION: 'fitlog_lib_revision',
     BANNER: 'fitlog_banner',
     DRAFT: 'fitlog_editor_draft',
     THEME: 'fitlog_theme'
 };
-
+// The original IDs remain stable. New presets are overlaid on older libraries
+// until the user first edits the expanded list, without reviving removed items.
 const GROUP_COLORS = {
-    '胸部': '#3b82f6', '背部': '#10b981', '腿部': '#8b5cf6',
-    '肩部': '#f59e0b', '手臂': '#ec4899', '核心': '#ef4444', '有氧': '#06b6d4'
+    '胸部':'#3b82f6', '背部':'#10b981', '腿部':'#8b5cf6', '臀部':'#ff742d',
+    '肩部':'#f59e0b', '手臂':'#ec4899', '核心':'#ef4444', '全身':'#5261c8',
+    '有氧':'#06b6d4', '拉伸':'#85ae28'
 };
+const GROUPS = Object.keys(GROUP_COLORS);
+const SHOW_SLEEP = false;
+const TAB_ORDER = ['home','calendar','stats', ...(SHOW_SLEEP ? ['sleep'] : []),'library'];
+const EXTRA_EXERCISES = {
+  "胸部": [
+    "俯卧撑", "跪姿俯卧撑", "上斜俯卧撑", "下斜俯卧撑", "宽距俯卧撑", "负重俯卧撑",
+    "上斜杠铃卧推", "下斜杠铃卧推", "下斜哑铃卧推", "哑铃地板卧推",
+    "史密斯卧推", "史密斯上斜卧推", "器械坐姿推胸", "器械上斜推胸", "器械下斜推胸",
+    "哑铃飞鸟", "上斜哑铃飞鸟", "绳索夹胸", "绳索低位夹胸", "绳索高位夹胸",
+    "弹力带推胸", "弹力带夹胸", "辅助双杠臂屈伸"
+  ],
+  "背部": [
+    "反手引体向上", "对握引体向上", "负重引体向上", "器械辅助引体向上", "弹力带辅助引体向上", "肩胛引体",
+    "反向划船", "坐姿绳索划船", "单臂绳索划船", "器械划船", "器械高位划船", "T杠划船",
+    "胸托哑铃划船", "俯身哑铃划船", "反手杠铃划船", "潘德雷划船", "史密斯划船", "弹力带划船",
+    "窄握高位下拉", "反手高位下拉", "单臂高位下拉", "绳索直臂下拉", "弹力带高位下拉",
+    "哑铃仰卧上拉", "器械上拉", "山羊挺身", "架上硬拉", "俯卧两头起"
+  ],
+  "腿部": [
+    "徒手深蹲", "高脚杯深蹲", "杠铃前蹲", "箱式深蹲", "暂停深蹲", "史密斯深蹲", "哈克深蹲", "腰带深蹲",
+    "地雷管深蹲", "手枪深蹲", "靠墙静蹲", "分腿蹲", "弓步蹲", "反向弓步蹲", "行走弓步蹲", "侧弓步蹲",
+    "登箱", "单腿腿举", "单腿腿屈伸", "坐姿腿弯举", "俯卧腿弯举", "北欧腿弯举", "健身球腿弯举",
+    "罗马尼亚硬拉", "直腿硬拉", "杠铃早安式", "器械髋内收", "站姿提踵", "坐姿提踵", "腿举机提踵", "胫骨前肌提脚尖"
+  ],
+  "臀部": [
+    "臀桥", "单腿臀桥", "杠铃臀桥", "杠铃臀推", "哑铃臀推", "史密斯臀推", "器械臀推", "单腿臀推",
+    "相扑硬拉", "单腿罗马尼亚硬拉", "绳索拉臀", "绳索后踢腿", "器械后踢腿", "跪姿后踢腿",
+    "器械髋外展", "绳索髋外展", "侧卧抬腿", "蚌式开合", "弹力带侧向走", "跪姿髋外展", "蛙式臀桥"
+  ],
+  "肩部": [
+    "坐姿哑铃推举", "坐姿杠铃推举", "阿诺德推举", "史密斯推举", "器械推肩", "单臂地雷管推举", "弹力带推举",
+    "绳索侧平举", "器械侧平举", "弹力带侧平举", "杠铃片前平举", "绳索前平举",
+    "俯身哑铃飞鸟", "反向蝴蝶机飞鸟", "绳索反向飞鸟", "弹力带水平拉开", "俯卧Y字上举",
+    "杠铃直立划船", "哑铃耸肩", "杠铃耸肩", "弹力带肩外旋", "绳索肩内旋", "派克俯卧撑"
+  ],
+  "手臂": [
+    "锤式弯举", "上斜哑铃弯举", "集中弯举", "曲杠弯举", "反握杠铃弯举", "牧师凳弯举", "器械弯举",
+    "绳索弯举", "绳索锤式弯举", "弹力带弯举", "蜘蛛弯举", "佐特曼弯举",
+    "窄握杠铃卧推", "钻石俯卧撑", "凳上臂屈伸", "哑铃颈后臂屈伸", "绳索过顶臂屈伸", "俯身哑铃臂屈伸",
+    "直杆下压", "反握下压", "器械臂屈伸", "弹力带下压", "正握腕弯举", "反握腕弯举", "握力器", "单杠悬垂"
+  ],
+  "核心": [
+    "仰卧起坐", "反向卷腹", "自行车卷腹", "绳索卷腹", "器械卷腹", "健身球卷腹", "仰卧举腿", "悬垂屈膝举腿",
+    "双杠举腿", "V字两头起", "仰卧交替打腿", "俄罗斯转体", "绳索伐木", "帕洛夫抗旋转", "哑铃侧屈",
+    "侧平板支撑", "高位平板支撑", "平板交替触肩", "死虫式", "鸟狗式", "中空支撑", "健腹轮", "仰卧雨刷", "单侧负重行走"
+  ],
+  "全身": [
+    "波比跳", "开合跳", "登山跑", "深蹲跳", "跳箱", "滑冰跳", "熊爬", "农夫行走", "雪橇推", "雪橇拉",
+    "壶铃摆动", "土耳其起立", "壶铃翻举", "哑铃抓举", "哑铃深蹲推举", "杠铃高翻", "杠铃抓举", "杠铃挺举",
+    "六角杠硬拉", "药球砸地", "药球上抛", "战绳"
+  ],
+  "有氧": [
+    "步行", "快走", "户外跑步", "间歇跑", "冲刺跑", "越野跑", "跑步机爬坡", "爬楼梯", "登阶机", "爬山徒步",
+    "户外骑行", "风阻单车", "滑雪机", "跳绳", "原地高抬腿", "游泳", "健身操", "舞蹈", "拳击",
+    "篮球", "足球", "羽毛球", "网球", "乒乓球"
+  ],
+  "拉伸": [
+    "颈部侧屈拉伸", "门框拉胸", "肩后束横臂拉伸", "肱三头肌拉伸", "前臂拉伸", "背阔肌拉伸",
+    "猫牛式", "开书式胸椎旋转", "婴儿式", "下犬式", "跪姿髋屈肌拉伸", "坐姿蝴蝶式", "仰卧4字臀肌拉伸",
+    "鸽子式", "股四头肌拉伸", "腘绳肌拉伸", "小腿拉伸", "踝关节活动"
+  ]
+};
+const ADDED = Object.entries(EXTRA_EXERCISES).flatMap(([group, names]) =>
+    names.map(name => ({id: 'fitlog:' + name, name, group})));
+const normalize = text => text.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+function catalog() {
+    const items = Data.state.library;
+    if (Data.state.libraryVersion === 1) return items;
+    const names = new Set(items.map(item => normalize(item.name)));
+    const ids = new Set(items.map(item => String(item.id)));
+    return items.concat(ADDED.filter(item => !names.has(normalize(item.name)) && !ids.has(item.id)));
+}
 
-const MONTH_NAMES = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+// A preset controls new entries only. Old entries keep their original kg/reps
+// fields. New units have distinct fields and never contribute to lifting volume.
+const MODES = {
+    strength: { title:'重量 × 次数', fields:['weight','reps'], volume:true },
+    weighted: { title:'额外负重 × 次数', fields:['weight','reps'], volume:true },
+    assisted: { title:'辅助重量 × 次数', fields:['assistance','reps'] },
+    reps: { title:'次数', fields:['reps'] },
+    seconds: { title:'时长（秒）', fields:['seconds'] },
+    minutes: { title:'时长（分钟）', fields:['minutes'] },
+    distance: { title:'分钟 + 公里', fields:['minutes','km'] },
+    meterDistance: { title:'分钟 + 米', fields:['minutes','meters'] },
+    carry: { title:'负重 + 距离', fields:['weight','meters'] },
+    timedLoad: { title:'负重 + 时长', fields:['weight','seconds'] },
+    jumps: { title:'次数 + 时间', fields:['reps','minutes'] }
+};
+const FIELDS = {
+    weight: '重量 (kg)', reps:'次数', seconds:'时长 (秒)', minutes:'时长 (分)',
+    km:'距离 (km)', meters:'距离 (米)', assistance:'辅助重量 (kg)'
+};
+const PRESET_MODES = {
+  "weighted": [
+    "引体向上", "反手引体向上", "对握引体向上", "负重引体向上", "双杠臂屈伸", "凳上臂屈伸",
+    "俯卧撑", "负重俯卧撑", "反向划船", "山羊挺身", "手枪深蹲", "分腿蹲", "保加利亚分腿蹲",
+    "弓步蹲", "反向弓步蹲", "行走弓步蹲", "侧弓步蹲", "登箱", "站姿提踵", "单腿臀推",
+    "悬垂举腿", "仰卧起坐", "俄罗斯转体"
+  ],
+  "assisted": [
+    "辅助双杠臂屈伸", "器械辅助引体向上", "弹力带辅助引体向上"
+  ],
+  "reps": [
+    "跪姿俯卧撑", "上斜俯卧撑", "下斜俯卧撑", "宽距俯卧撑", "钻石俯卧撑", "派克俯卧撑",
+    "弹力带推胸", "弹力带夹胸", "肩胛引体", "弹力带划船", "弹力带高位下拉", "俯卧两头起",
+    "徒手深蹲", "北欧腿弯举", "健身球腿弯举", "胫骨前肌提脚尖",
+    "臀桥", "单腿臀桥", "跪姿后踢腿", "侧卧抬腿", "蚌式开合", "弹力带侧向走", "跪姿髋外展", "蛙式臀桥",
+    "弹力带推举", "弹力带侧平举", "弹力带水平拉开", "俯卧Y字上举", "弹力带肩外旋", "弹力带弯举", "弹力带下压",
+    "卷腹", "反向卷腹", "自行车卷腹", "健身球卷腹", "仰卧举腿", "悬垂屈膝举腿", "双杠举腿",
+    "V字两头起", "仰卧交替打腿", "平板交替触肩", "死虫式", "鸟狗式", "健腹轮", "仰卧雨刷",
+    "深蹲跳", "跳箱", "滑冰跳"
+  ],
+  "seconds": [
+    "平板支撑", "侧平板支撑", "高位平板支撑", "中空支撑", "靠墙静蹲", "战绳", "熊爬",
+    "颈部侧屈拉伸", "门框拉胸", "肩后束横臂拉伸", "肱三头肌拉伸", "前臂拉伸", "背阔肌拉伸",
+    "猫牛式", "开书式胸椎旋转", "婴儿式", "下犬式", "跪姿髋屈肌拉伸", "坐姿蝴蝶式", "仰卧4字臀肌拉伸",
+    "鸽子式", "股四头肌拉伸", "腘绳肌拉伸", "小腿拉伸", "踝关节活动"
+  ],
+  "minutes": [
+    "爬楼梯", "登阶机", "健身操", "舞蹈", "拳击", "篮球", "足球", "羽毛球", "网球", "乒乓球"
+  ],
+  "distance": [
+    "跑步机", "椭圆机", "动感单车", "步行", "快走", "户外跑步", "间歇跑",
+    "越野跑", "跑步机爬坡", "爬山徒步", "户外骑行", "风阻单车"
+  ],
+  "meterDistance": ["划船机", "冲刺跑", "滑雪机", "游泳"],
+  "carry": [
+    "单侧负重行走", "农夫行走", "雪橇推", "雪橇拉"
+  ],
+  "timedLoad": [
+    "单杠悬垂", "帕洛夫抗旋转"
+  ],
+  "jumps": [
+    "跳绳", "开合跳", "波比跳", "登山跑", "原地高抬腿"
+  ]
+};
+const byName = new Map(Object.entries(PRESET_MODES).flatMap(([mode, names]) =>
+    names.map(name => [normalize(name),mode])));
+function modeOf(ex) {
+    return Object.hasOwn(MODES, ex.measure) ? ex.measure : 'strength';
+}
+function defaultMode(item) {
+    if (Object.hasOwn(MODES, item.measure)) return item.measure;
+    return byName.get(normalize(item.name)) ||
+        (item.group === '有氧' ? 'minutes' : item.group === '拉伸' ? 'seconds' : 'strength');
+}
+function unitLabel(mode, key) {
+    if (key === 'weight' && mode !== 'strength') return mode === 'weighted' ? '额外负重 (kg)' : '负重 (kg)';
+    return FIELDS[key];
+}
+function measureSelect(attr, name, mode) {
+    return `<select class="measure-select" ${attr} aria-label="${escapeHTML(name)}计量方式">
+        ${Object.entries(MODES).map(([k,m]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${m.title}</option>`).join('')}
+    </select>`;
+}
+function newSet(mode, last = {}) {
+    const set = {weight:0, reps:0};
+    for (const key of MODES[mode].fields) set[key] = last[key] ?? 0;
+    return set;
+}
+function setText(ex, s) {
+    const num = key => displayNumber(s[key] || 0);
+    if (!ex.measure && defaultMode(ex) !== 'strength') return '旧记录 ' + num('weight') + ' × ' + num('reps');
+    const reps = num('reps') + ' 次';
+    const load = Number(s.weight) ? '+' + num('weight') + ' kg' : '自重';
+    switch (modeOf(ex)) {
+        case 'weighted': return load + ' × ' + reps;
+        case 'assisted': return '辅助 ' + num('assistance') + ' kg × ' + reps;
+        case 'reps': return reps;
+        case 'seconds': return num('seconds') + ' 秒';
+        case 'minutes': return num('minutes') + ' 分钟';
+        case 'distance': return num('minutes') + ' 分钟' + (Number(s.km) ? ' · ' + num('km') + ' km' : '');
+        case 'meterDistance': return num('minutes') + ' 分钟' + (Number(s.meters) ? ' · ' + num('meters') + ' 米' : '');
+        case 'jumps': return reps + (Number(s.minutes) ? ' · ' + num('minutes') + ' 分钟' : '');
+        case 'carry': return num('weight') + ' kg · ' + num('meters') + ' 米';
+        case 'timedLoad': return load + ' · ' + num('seconds') + ' 秒';
+        default: return num('weight') + ' kg × ' + reps;
+    }
+}
+function countsForVolume(ex) {
+    // Legacy duration and distance entries had no unit metadata.
+    return Boolean(MODES[defaultMode(ex)].volume);
+}
+function calcVolume(log) {
+    return (log.exercises || []).reduce((sum, ex) => !countsForVolume(ex) ? sum :
+        sum + ex.sets.reduce((n,s) => n + (s.weight || 0) * (s.reps || 0),0),0);
+}
+function groupColor(group) {
+    return Object.hasOwn(GROUP_COLORS,group) ? GROUP_COLORS[group] : '#8492a8';
+}
+function groupDot(group) {
+    return `<i class="group-dot" style="--group:${groupColor(group)}" title="${escapeHTML(group)}" aria-hidden="true"></i>`;
+}
+function groupTag(group) {
+    return `<span class="group-tag" style="--group:${groupColor(group)}">${groupDot(group)}${escapeHTML(group)}</span>`;
+}
+function groupsByDay(logs) {
+    const index = new Map();
+    for (const log of logs) {
+        if (!log.exercises.length) continue;
+        if (!index.has(log.date)) index.set(log.date, new Set());
+        for (const ex of log.exercises) index.get(log.date).add(ex.group || '其他');
+    }
+    return index;
+}
+function dayDots(groups) {
+    if (!groups?.size) return '';
+    const unique = orderedGroups(groups);
+    return `<span aria-hidden="true" class="day-dots${unique.length > 4 ? ' many' : ''}">${unique.map(groupDot).join('')}</span>`;
+}
+function dayLabel(groups) {
+    return groups?.size ? escapeHTML([...groups].join('、')) : '无训练';
+}
 
 const INITIAL_LIB = [
     {id:'1',name:'杠铃卧推',group:'胸部'},{id:'2',name:'哑铃卧推',group:'胸部'},
@@ -485,13 +940,6 @@ const INITIAL_LIB = [
     {id:'27',name:'跑步机',group:'有氧'},{id:'28',name:'椭圆机',group:'有氧'},
     {id:'29',name:'动感单车',group:'有氧'},{id:'30',name:'划船机',group:'有氧'}
 ];
-
-const TAB_ORDER = ['home','calendar','sleep','stats','library','settings'];
-
-// ═══════════════════════════════════════════════════════════════
-//  UTILITIES
-// ═══════════════════════════════════════════════════════════════
-
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
 
@@ -506,18 +954,6 @@ function formatISO(date) {
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
 }
-
-function debounce(fn, ms) {
-    let t;
-    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
-}
-
-function calcVolume(log) {
-    if (!log.exercises) return 0;
-    return log.exercises.reduce((a, ex) =>
-        a + ex.sets.reduce((sa, s) => sa + ((s.weight || 0) * (s.reps || 0)), 0), 0);
-}
-
 function calcSleepDuration(sleep) {
     if (!sleep || !sleep.start || !sleep.end) return 0;
     const [sh, sm] = sleep.start.split(':').map(Number);
@@ -527,136 +963,402 @@ function calcSleepDuration(sleep) {
     return +(diff / 60).toFixed(1);
 }
 
-function calcWeekCount(logs) {
-    const workoutDates = new Set(logs.filter(l => l.exercises && l.exercises.length > 0).map(l => l.date));
-    const today = new Date();
-    const day = today.getDay(); // 0=Sun
-    const mondayOffset = day === 0 ? -6 : 1 - day;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + mondayOffset);
-    monday.setHours(0, 0, 0, 0);
-
-    let count = 0;
-    for (let i = 0; i < 7; i++) {
-        const d = new Date(monday);
-        d.setDate(monday.getDate() + i);
-        if (workoutDates.has(formatISO(d))) count++;
-    }
-    return count;
-}
-
-function safeJSON(str, fallback) {
-    try { return JSON.parse(str); } catch { return fallback; }
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  DATA MANAGER
-// ═══════════════════════════════════════════════════════════════
-
+// Each field keeps the exact bytes read, including null for a missing key.
+// An unreadable field has no snapshot and must never be replaced by its fallback.
 const Data = {
-    state: { logs: [], library: [], banner: '' },
+    keys: { logs: STORAGE.DATA, library: STORAGE.LIB, libraryVersion: STORAGE.LIB_VERSION, banner: STORAGE.BANNER, draft: STORAGE.DRAFT, theme: STORAGE.THEME },
+    state: {},
+    raw: {},
 
-    load() {
-        try {
-            this.state.logs = safeJSON(localStorage.getItem(STORAGE.DATA), []);
-            this.state.library = safeJSON(localStorage.getItem(STORAGE.LIB), INITIAL_LIB);
-            this.state.banner = localStorage.getItem(STORAGE.BANNER) || '独爱瑜伽裤';
-            // Validate logs array
-            if (!Array.isArray(this.state.logs)) this.state.logs = [];
-            if (!Array.isArray(this.state.library)) this.state.library = INITIAL_LIB;
-        } catch (e) {
-            console.error('Data load error:', e);
-            Toast.show('数据加载异常，使用默认值', 'error');
-            this.state.logs = [];
-            this.state.library = INITIAL_LIB;
-            this.state.banner = '独爱瑜伽裤';
+    valid(field, value) {
+        const hasId = item => item && ((typeof item.id === 'string' && item.id.length > 0) || Number.isFinite(item.id));
+        const isNumber = n => (typeof n === 'number' || typeof n === 'string') && Number.isFinite(Number(n));
+        const isLog = log => hasId(log) && typeof log.date === 'string'
+            && Array.isArray(log.exercises) && log.exercises.every(ex =>
+                ex && typeof ex.name === 'string' && Array.isArray(ex.sets)
+                && ex.sets.every(set => set && isNumber(set.weight) && isNumber(set.reps)
+                    && MODES[modeOf(ex)].fields.every(key => set[key] == null || isNumber(set[key]))))
+            && (log.sleep == null || (typeof log.sleep.start === 'string' && typeof log.sleep.end === 'string'));
+        switch (field) {
+            case 'logs': return Array.isArray(value) && value.every(isLog);
+            case 'libraryVersion': return value === 1;
+            case 'library': return Array.isArray(value) && value.every(item =>
+                hasId(item) && typeof item.name === 'string' && typeof item.group === 'string');
+            case 'draft': return isLog(value);
+            case 'theme': return value === 'dark' || value === 'light';
+            case 'banner': return typeof value === 'string';
+            default: return false;
         }
     },
 
-    saveLogs() {
-        try { localStorage.setItem(STORAGE.DATA, JSON.stringify(this.state.logs)); }
-        catch (e) { Toast.show('保存失败: ' + e.message, 'error'); }
+    load() {
+        this.state = { logs: [], library: INITIAL_LIB, banner: '', draft: null, theme: 'light' };
+        this.raw = {};
+        for (const [field, key] of Object.entries(this.keys)) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (raw !== null) {
+                    const value = field === 'theme' || field === 'banner' ? raw : JSON.parse(raw);
+                    if (!this.valid(field, value)) continue;
+                    this.state[field] = value;
+                }
+                this.raw[field] = raw;
+            } catch { /* Keep the original value untouched. */ }
+        }
+        if (Object.keys(this.raw).length !== Object.keys(this.keys).length) {
+            Toast.show('部分本机数据无法读取，已禁止覆盖异常数据', 'error');
+        }
     },
 
-    saveLib() {
-        try { localStorage.setItem(STORAGE.LIB, JSON.stringify(this.state.library)); }
-        catch (e) { Toast.show('保存失败', 'error'); }
+    // Use one guarded write path for edits, backup restores and deletions.
+    write(changes) {
+        const applied = [];
+        const put = (key, raw) => raw === null ? localStorage.removeItem(key) : localStorage.setItem(key, raw);
+        try {
+            for (const [field, value] of Object.entries(changes)) {
+                const key = this.keys[field];
+                if (this.raw[field] === undefined) throw new Error('本机数据异常，未覆盖原记录');
+                if (localStorage.getItem(key) !== this.raw[field]) throw new Error('其他窗口已修改数据，请刷新后再试');
+                if (value !== null && !this.valid(field, value)) throw new Error('数据格式异常，无法保存');
+                const raw = typeof value === 'string' || value === null ? value : JSON.stringify(value);
+                if (raw !== this.raw[field]) {
+                    put(key, raw);
+                    applied.push({ field, key, raw });
+                }
+            }
+        } catch (err) {
+            let restored = true;
+            for (const { field, key, raw } of applied.reverse()) {
+                try {
+                    if (localStorage.getItem(key) === raw) put(key, this.raw[field]);
+                    else restored = false;
+                } catch { restored = false; }
+            }
+            const message = err.name === 'QuotaExceededError' ? '本机存储空间不足，保存失败'
+                : err.name === 'Error' ? err.message : '本机存储不可用，保存失败';
+            Toast.show(restored ? message : '部分数据未能还原，请保留备份并重新检查', 'error');
+            return false;
+        }
+        for (const { field, raw } of applied) this.raw[field] = raw;
+        Object.assign(this.state, changes);
+        return true;
     },
 
-    saveBanner() {
-        try { localStorage.setItem(STORAGE.BANNER, this.state.banner); }
-        catch (e) { Toast.show('保存失败', 'error'); }
-    },
-
-    saveDraft(data) {
-        try { if (data) localStorage.setItem(STORAGE.DRAFT, JSON.stringify(data)); }
-        catch (e) { /* silent */ }
-    },
-
-    loadDraft() {
-        return safeJSON(localStorage.getItem(STORAGE.DRAFT), null);
-    },
-
-    clearDraft() {
-        localStorage.removeItem(STORAGE.DRAFT);
-    }
+    saveLogs(logs) { return this.write({ logs }); },
+    saveLib(library) { return this.write({ library, libraryVersion: 1 }); },
+    saveBanner(banner) { return this.write({ banner }); },
+    saveDraft(draft) { return this.write({ draft: JSON.parse(JSON.stringify(draft)) }); },
+    loadDraft() { return this.raw.draft ? JSON.parse(this.raw.draft) : null; },
+    clearDraft() { return this.write({ draft: null }); }
 };
-
-// ═══════════════════════════════════════════════════════════════
-//  TOAST NOTIFICATIONS
-// ═══════════════════════════════════════════════════════════════
-
-const Toast = {
-    show(msg, type = 'success') {
-        const container = $('#toasts');
-        if (!container) return;
-        const colors = {
-            success: 'bg-emerald-500', error: 'bg-rose-500',
-            info: 'bg-sky-500', warning: 'bg-amber-500'
-        };
-        const el = document.createElement('div');
-        el.className = `toast-enter px-5 py-3 rounded-2xl text-white text-xs font-bold shadow-xl pointer-events-auto ${colors[type] || colors.info}`;
-        el.textContent = msg;
-        container.appendChild(el);
-        setTimeout(() => {
-            el.classList.remove('toast-enter');
-            el.classList.add('toast-exit');
-            setTimeout(() => el.remove(), 300);
-        }, 2500);
-    }
-};
-
-// ═══════════════════════════════════════════════════════════════
-//  THEME MANAGER
-// ═══════════════════════════════════════════════════════════════
 
 const Theme = {
     isDark: false,
 
     load() {
-        const saved = localStorage.getItem(STORAGE.THEME);
-        this.isDark = saved ? saved === 'dark' : false;
+        this.isDark = Data.state.theme === 'dark';
         this.apply();
     },
 
     toggle() {
-        this.isDark = !this.isDark;
-        localStorage.setItem(STORAGE.THEME, this.isDark ? 'dark' : 'light');
-        this.apply();
-        // Update charts colors
+        if (!Data.write({ theme: this.isDark ? 'light' : 'dark' })) return;
+        this.load();
         updateChartDefaults();
     },
 
     apply() {
+        const color = this.isDark ? '#0e1525' : '#f5f7fb';
         document.documentElement.classList.toggle('dark', this.isDark);
-        $('meta[name="theme-color"]').content = this.isDark ? '#09090B' : '#fafafa';
-        document.body.style.background = this.isDark ? '#09090B' : '#fafafa';
+        $('meta[name="theme-color"]').content = color;
+        document.body.style.backgroundColor = color;
+        $('#btn-theme-toggle').setAttribute('aria-checked', String(this.isDark));
     }
 };
 
+function exportJSON() {
+    try {
+        const backup = { version: '3.0', timestamp: Date.now(), ...Data.state };
+        const damaged = Object.keys(Data.keys).some(field => Data.raw[field] === undefined);
+        for (const [field, key] of Object.entries(Data.keys)) {
+            const raw = localStorage.getItem(key);
+            if (damaged) backup[field] = raw;
+            else if (raw !== Data.raw[field]) throw new Error('其他窗口已修改数据，请刷新后再备份');
+        }
+        if (damaged) backup.version = 'raw';
+        const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file);
+        a.download = `FitLog_${damaged ? 'Raw' : 'Backup'}_${getToday()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        if (damaged) Toast.show('已导出原始数据，需要修复后才能导入', 'warning');
+    } catch (err) {
+        Toast.show(err.name === 'Error' ? err.message : '备份失败，请检查本机存储权限', 'error');
+    }
+}
+
+async function importJSON(input) {
+    const file = input.files[0];
+    if (!file) return;
+    input.value = '';
+    try {
+        const backup = JSON.parse(await file.text());
+        const changes = { logs: backup.logs };
+        for (const field of ['library', 'banner', 'theme', 'draft']) {
+            if (backup[field] !== undefined && !(field === 'draft' && backup.draft === null)) changes[field] = backup[field];
+        }
+        if (!Object.entries(changes).every(([field, value]) => Data.valid(field, value))) {
+            return Toast.show('备份格式不正确，未修改本机数据', 'error');
+        }
+        if (changes.library) changes.libraryVersion = backup.libraryVersion === 1 ? 1 : null;
+        if (Data.state.draft) delete changes.draft;
+        const fields = { logs: '记录', library: '动作库', banner: '标语', theme: '主题', draft: '草稿' };
+        const names = Object.keys(changes).map(field => fields[field]).filter(Boolean).join('、');
+        const draftNote = Data.state.draft ? '\n保留本机未完成的草稿。' : '';
+        if (!confirm(`备份中有 ${changes.logs.length} 条记录，当前有 ${Data.state.logs.length} 条。\n导入将替换本机的${names}。${draftNote}\n确定导入吗？`)) return;
+        if (Data.write(changes)) location.reload();
+    } catch {
+        Toast.show('无法读取备份，请选择有效的 FitLog JSON 文件', 'error');
+    }
+}
+
+function clearFitlog() {
+    if (!confirm('确定清空本机 FitLog 的训练、睡眠、动作库、草稿和设置吗？')) return;
+    if (!confirm('清空后无法撤销，请确认已导出备份。仍要继续吗？')) return;
+    if (Data.write({ logs: null, library: null, libraryVersion: null, banner: null, draft: null, theme: null })) {
+        localStorage.removeItem(Timer.key);
+        location.reload();
+    }
+}
+
+const weekdays = [...'一二三四五六日'];
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const escapeHTML = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<','&lt;')
+    .replaceAll('>', '&gt;').replaceAll('"','&quot;').replaceAll("'", '&#39;');
+const displayNumber = n => Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+const logId = () => Date.now().toString();
+const readDate = iso => new Date(iso + 'T12:00:00');
+function weekDates() {
+    const start = new Date();
+    start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+    return weekdays.map((_, i) => formatISO(new Date(start.getFullYear(),start.getMonth(),start.getDate()+i)));
+}
+const Toast = {
+    show(msg, type = 'success') {
+        const toast = document.createElement('div');
+        toast.dataset.type = type;
+        toast.textContent = msg;
+        $('#toasts').replaceChildren(toast);
+        setTimeout(() => toast.remove(), type === 'error' ? 4800 : 2300);
+    }
+};
+
+const Router = {
+    current: 'home',
+    previous: 'home',
+    switchTo(tab) {
+        if (tab !== 'settings' && !TAB_ORDER.includes(tab)) return;
+        if (this.current !== 'settings') this.previous = this.current;
+        this.current = tab;
+        $$('.tab-content').forEach(el => el.classList.toggle('active', el.id === 'tab-' + tab));
+        $$('[data-nav]').forEach(el => {
+            if (el.dataset.nav === tab) el.setAttribute('aria-current','page');
+            else el.removeAttribute('aria-current');
+        });
+        $('#settings').classList.toggle('selected', tab === 'settings');
+        $('#main-scroll').scrollTop = 0;
+        this.refresh();
+    },
+    refresh() {
+        const render = { home: renderDashboard, calendar: renderCalendar, stats: renderStats, library: renderLibrary, sleep: renderSleepTab };
+        render[this.current]?.();
+    }
+};
+
+function setSummary(ex) {
+    // Compact only consecutive, identical sets. Keep the original order for drop sets.
+    const runs = [];
+    for (const set of ex.sets) {
+        const last = runs[runs.length - 1];
+        const text = setText(ex, set);
+        if (last?.text === text) last.count++;
+        else runs.push({text, count: 1});
+    }
+    return runs.map(({text, count}) => `<i class="set-value">${text}${count > 1 ? `<em> · ${count}组</em>` : ''}</i>`).join('');
+}
+
+function entryHTML(log) {
+    const d = readDate(log.date);
+    const year = d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '年';
+    const date = year + (d.getMonth()+1) + '月' + d.getDate() + '日';
+    const label = log.date === getToday() ? '今天' : '周' + weekdays[(d.getDay()+6)%7];
+    const sets = log.exercises.reduce((n, ex) => n + ex.sets.length, 0);
+    const volume = calcVolume(log);
+    const details = [
+        log.weight ? `体重 ${displayNumber(log.weight)} kg` : '',
+        SHOW_SLEEP && log.sleep ? `睡眠 ${calcSleepDuration(log.sleep)} 小时` : ''
+    ].filter(Boolean).join(' · ');
+    return `<article class="card entry" data-edit-log="${escapeHTML(log.id)}">
+        <button class="entry-title" aria-label="编辑 ${date} 训练">
+            <span class="entry-badge">${icon('library')}</span>
+            <span><strong>${date} · ${label} ${escapeHTML(log.mood)}</strong>
+            <small>${log.exercises.length} 个动作 · ${sets} 组${volume ? ` · ${displayNumber(volume)} kg` : ''}</small></span>
+            ${icon('edit')}
+        </button>
+        ${log.exercises.map(ex => `<div class="exercise"><b>${groupDot(ex.group)}${escapeHTML(ex.name)}</b>
+            <span>${setSummary(ex)}</span>
+        </div>`).join('')}
+        ${details ? `<p>${details}</p>` : ''}
+        ${log.notes ? `<p>${escapeHTML(log.notes)}</p>` : ''}
+    </article>`;
+}
+
+let logLimit = 20;
+function renderDashboard() {
+    const workouts = Data.state.logs.filter(log => log.exercises.length);
+    const today = getToday();
+    const week = weekDates();
+    const dates = groupsByDay(workouts);
+    const month = today.slice(0,7);
+    const now = new Date();
+    const last = formatISO(new Date(now.getFullYear(),now.getMonth()-1,1)).slice(0,7);
+    $('#stat-total').textContent = workouts.length;
+    $('#stat-month').textContent = workouts.filter(log => log.date.startsWith(month)).length;
+    $('#stat-week').textContent = week.filter(date => dates.has(date)).length;
+    $('#week').innerHTML = week.map((date, i) => `
+        <button data-week="${date}" class="${date === today ? 'today' : ''} ${dates.has(date) ? 'trained' : ''}"
+            aria-label="${date} ${dayLabel(dates.get(date))}，打开日历">
+            周${weekdays[i]}<b>${Number(date.slice(-2))}${dayDots(dates.get(date))}</b>
+        </button>`).join('');
+    $('#btn-new-workout span').textContent = Data.state.draft ? '继续记录' : '记录训练';
+    const range = $('#log-range');
+    $('#range-label').textContent = range.selectedOptions[0].textContent;
+    const filtered = workouts.reverse().filter(log => {
+        if (range.value === 'week') return week.includes(log.date);
+        if (range.value === 'month') return log.date.startsWith(month);
+        if (range.value === 'last') return log.date.startsWith(last);
+        return true;
+    }).sort((a,b) => b.date.localeCompare(a.date));
+    const list = $('#log-list');
+    if (Data.raw.logs === undefined) {
+        list.innerHTML = '<div class="card"><h3>暂时无法读取训练记录</h3><p>已保护本机原始数据，请前往设置导出备份。</p></div>';
+    } else if (!filtered.length) {
+        list.innerHTML = `<div class="empty">${$('#empty-art').innerHTML}
+            <h3>${workouts.length ? '这段时间没有训练记录' : '还没有训练记录'}</h3>
+            ${workouts.length ? '<button class="link" id="show-all">查看全部记录</button>' :
+              `<p>${Data.state.draft ? '有一份未保存的训练，点「继续记录」接着练。' : '点「记录训练」，记下你的第一组动作吧'}</p>`}
+        </div>`;
+    } else {
+        list.innerHTML = filtered.slice(0,logLimit).map(entryHTML).join('') +
+            (filtered.length > logLimit ? '<button class="link more">加载更多</button>' : '');
+    }
+}
+
+// Calendars share local calendar dates. Always page from day one.
+const selected = { workout: getToday(), sleep: getToday() };
+function renderCalendar(kind = 'workout') {
+    const sleep = kind === 'sleep';
+    const prefix = sleep ? '#sleep-' : '#';
+    const date = readDate(selected[kind]);
+    const y = date.getFullYear(), m = date.getMonth();
+    $(prefix + 'cal-title').textContent = (sleep ? '睡眠 · ' : '') + y + '年' + (m+1) + '月';
+    const byDay = sleep ? null : groupsByDay(Data.state.logs);
+    const monthGroups = new Set();
+    let html = '<span></span>'.repeat((new Date(y,m,1).getDay()+6)%7);
+    for (let day = 1; day <= new Date(y,m+1,0).getDate(); day++) {
+        const iso = formatISO(new Date(y,m,day));
+        const log = sleep && Data.state.logs.find(l => l.date === iso && l.sleep);
+        const groups = byDay?.get(iso);
+        groups?.forEach(group => monthGroups.add(group));
+        const quality = sleep && ['refreshed','tired'].includes(log?.sleep?.tiredness) ? log.sleep.tiredness : '';
+        const active = iso === (sleep ? $('#sleep-date').value : selected.workout);
+        html += `<button class="${active ? 'selected' : ''} ${iso === getToday() ? 'today' : ''} ${log || groups ? 'marked' : ''} ${quality}"
+            aria-label="${iso} ${sleep ? '' : dayLabel(groups)}" aria-pressed="${active}" data-day="${iso}">${day}${dayDots(groups)}</button>`;
+    }
+    $(prefix+'calendar-days').innerHTML = html;
+    if (sleep) return;
+    $('#calendar-legend').innerHTML = orderedGroups(monthGroups).map(g => `<span>${groupDot(g)}${escapeHTML(g)}</span>`).join('');
+    const logs = Data.state.logs.filter(l => l.date === selected.workout && l.exercises.length);
+    const total = logs.reduce((n,log) => n + calcVolume(log),0);
+    $('#calendar-detail').innerHTML = `<div class="row">
+        <h3>${m+1}月${date.getDate()}日</h3>
+        <button id="cal-new" class="link">${icon('plus')}${Data.state.draft ? '继续记录' : '记录训练'}</button>
+    </div>` + (logs.length ? (logs.length > 1 ? `<p>${logs.length} 次训练${total ? ` · 总容量 ${displayNumber(total)} kg` : ''}</p>` : '') +
+        logs.map(entryHTML).join('') : '<p>这一天没有训练记录</p>');
+}
+
+function loadSleepForDate(iso) {
+    if (!iso) return;
+    selected.sleep = iso;
+    $('#sleep-date').value = iso;
+    const sleep = Data.state.logs.find(l => l.date === iso && l.sleep)?.sleep ||
+        { start:'01:00', end:'09:05', dreams:0, wakes:0, tiredness:'normal' };
+    for (const key of ['start','end','dreams','wakes','tiredness']) $('#sleep-' + key).value = sleep[key] ?? '';
+    renderCalendar('sleep');
+}
+function renderSleepTab() {
+    if (!$('#sleep-date').value) loadSleepForDate(getToday());
+    renderCalendar('sleep');
+    renderSleepCharts();
+}
+function saveSleepFromTab() {
+    const date = $('#sleep-date').value;
+    const start = $('#sleep-start').value, end = $('#sleep-end').value;
+    if (!date || !start || !end) return Toast.show('请填写日期和睡眠时间','warning');
+    const logs = [...Data.state.logs];
+    let index = logs.findIndex(l => l.date === date && l.sleep);
+    if (index === -1) index = logs.findIndex(l => l.date === date);
+    const sleep = {
+        ...logs[index]?.sleep, start, end,
+        dreams: Math.max(0, parseInt($('#sleep-dreams').value) || 0),
+        wakes: Math.max(0, parseInt($('#sleep-wakes').value) || 0),
+        tiredness: $('#sleep-tiredness').value || 'normal'
+    };
+    if (index === -1) logs.push({ id: logId(), date, exercises: [], mood: '😊', weight: null, bodyFat: null, notes:'', sleep });
+    else logs[index] = { ...logs[index], sleep };
+    if (!Data.saveLogs(logs)) return;
+    selected.sleep = date;
+    if (Router.current === 'sleep') renderSleepTab();
+    Toast.show('睡眠记录已保存');
+}
+
+function orderedGroups(all) {
+    return [...new Set([...GROUPS.filter(group => all.has(group)), ...all])];
+}
+function libraryGroups(items) {
+    return orderedGroups(new Set(items.map(item => item.group)));
+}
+function renderLibrary() {
+    const library = catalog();
+    const query = normalize($('#lib-search').value);
+    const list = $('#lib-list');
+    const active = new Set([...list.querySelectorAll('details[open]')].map(el => el.dataset.group));
+    const filtered = library.map((item, index) => ({...item, index}))
+        .filter(item => normalize(item.name + item.group).includes(query));
+    $('#lib-count').textContent = (query ? filtered.length + ' / ' : '') + library.length + ' 个动作';
+    list.innerHTML = libraryGroups(filtered).map(group => {
+        const items = filtered.filter(item => item.group === group);
+        const sample = items.slice(0,3).map(item => item.name).join('、');
+        return `<details data-group="${escapeHTML(group)}" ${query || active.has(group) ? 'open' : ''}>
+            <summary>${groupDot(group)}<b>${escapeHTML(group)}</b>
+                <span>${escapeHTML(sample)}</span><small>${items.length}</small>${icon('down')}
+            </summary>
+            ${items.map((item,i) => `<div class="lib-row" data-index="${item.index}">
+                <div class="lib-info"><b>${groupDot(item.group)}${escapeHTML(item.name)}</b>
+                    ${measureSelect('data-lib-measure',item.name,defaultMode(item))}
+                </div>
+                <button data-lib-move="-1" aria-label="上移" ${query || !i ? 'disabled' : ''}>${icon('down')}</button>
+                <button data-lib-move="1" aria-label="下移" ${query || i === items.length-1 ? 'disabled' : ''}>${icon('down')}</button>
+                <button data-lib-del aria-label="删除动作">${icon('x')}</button>
+            </div>`).join('')}
+        </details>`;
+    }).join('') || '<p>没有匹配的动作，可以在上方新增。</p>';
+}
+
 function updateChartDefaults() {
+    if (!window.Chart) return;
     const isDark = Theme.isDark;
-    Chart.defaults.color = isDark ? '#52525b' : '#a1a1aa';
+    Chart.defaults.color = isDark ? '#a7b5cd' : '#64738b';
     Chart.defaults.borderColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
 }
 
@@ -674,6 +1376,15 @@ const Charts = {
         }
         const canvas = document.getElementById(id);
         if (!canvas) return null;
+        canvas.parentElement.querySelector('p')?.remove();
+        const empty = !config.data.datasets.some(ds => ds.data.some(n => Number.isFinite(Number(n)) && n != null));
+        canvas.hidden = !window.Chart || empty;
+        if (canvas.hidden) {
+            const text = document.createElement('p');
+            text.textContent = !window.Chart ? '图表暂时不可用' : '暂无数据';
+            canvas.parentElement.appendChild(text);
+            return null;
+        }
         this.instances[id] = new Chart(canvas, config);
         return this.instances[id];
     },
@@ -691,199 +1402,6 @@ const Charts = {
     }
 };
 
-// ═══════════════════════════════════════════════════════════════
-//  TAB ROUTER
-// ═══════════════════════════════════════════════════════════════
-
-const Router = {
-    current: 'home',
-
-    switchTo(tab) {
-        if (!TAB_ORDER.includes(tab)) return;
-        this.current = tab;
-
-        // Update content
-        $$('.tab-content').forEach(el => el.classList.remove('active'));
-        const target = $(`#tab-${tab}`);
-        if (target) target.classList.add('active');
-
-        // Update nav
-        $$('.nav-item').forEach(el => {
-            const isActive = el.dataset.nav === tab;
-            el.classList.toggle('active', isActive);
-            el.querySelector('svg').style.color = isActive ? 'var(--accent)' : '';
-        });
-
-        // Scroll to top
-        $('#main-scroll').scrollTop = 0;
-
-        // Lazy render
-        if (tab === 'home') renderDashboard();
-        else if (tab === 'calendar') renderCalendar();
-        else if (tab === 'stats') renderStats();
-        else if (tab === 'library') renderLibrary();
-        else if (tab === 'sleep') renderSleepTab();
-    }
-};
-
-// ═══════════════════════════════════════════════════════════════
-//  DASHBOARD RENDERER
-// ═══════════════════════════════════════════════════════════════
-
-function renderDashboard() {
-    const logs = Data.state.logs;
-    const workoutLogs = logs.filter(l => l.exercises && l.exercises.length > 0);
-    const sorted = [...workoutLogs].sort((a, b) => new Date(b.date) - new Date(a.date));
-
-    // Stats
-    $('#stat-total').textContent = workoutLogs.length;
-    const now = new Date();
-    $('#stat-month').textContent = workoutLogs.filter(l => {
-        const d = new Date(l.date.replace(/-/g, '/'));
-        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    }).length;
-    const weekCount = calcWeekCount(logs);
-    const weekEl = $('#stat-week');
-    weekEl.textContent = weekCount;
-    weekEl.style.color = weekCount > 0 ? '#f97316' : '#a1a1aa';
-
-    // Log list
-    const list = $('#log-list');
-    if (!sorted.length) {
-        list.innerHTML = `
-            <div class="py-16 text-center">
-                <div class="text-4xl mb-3 opacity-30">🏋️</div>
-                <p class="text-sm font-bold text-zinc-300 dark:text-zinc-600 italic">还没有训练记录</p>
-                <p class="text-xs text-zinc-300 dark:text-zinc-700 mt-1">点击上方按钮开始第一次记录</p>
-            </div>`;
-        return;
-    }
-
-    list.innerHTML = sorted.map(log => `
-        <div class="glass-card p-5 space-y-3 card-press cursor-pointer" data-edit-log="${log.id}">
-            <div class="flex justify-between items-start">
-                <div class="flex items-center gap-3">
-                    <span class="text-3xl leading-none">${log.mood || '😊'}</span>
-                    <div>
-                        <h3 class="font-display font-black text-sm text-zinc-800 dark:text-zinc-100">${log.date}</h3>
-                        <p class="text-[10px] font-bold text-zinc-400 dark:text-zinc-600 tracking-wider mt-0.5">
-                            容量 ${calcVolume(log).toLocaleString()}kg${log.weight ? ` · ${log.weight}kg` : ''}${log.sleep ? ` · 💤 ${calcSleepDuration(log.sleep)}h` : ''}
-                        </p>
-                    </div>
-                </div>
-                <button class="px-3 py-1 text-orange-500 font-bold text-[10px] bg-orange-50 dark:bg-orange-500/10 rounded-full" data-edit-log="${log.id}">编辑</button>
-            </div>
-            ${log.notes ? `<div class="bg-zinc-50 dark:bg-zinc-800/50 p-3 rounded-xl border-l-2 border-zinc-200 dark:border-zinc-700"><p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium italic leading-relaxed">"${log.notes}"</p></div>` : ''}
-            <div class="space-y-1.5">
-                ${log.exercises.map(ex => `
-                    <div class="bg-zinc-50 dark:bg-zinc-800/40 px-3 py-2.5 rounded-xl flex items-center justify-between">
-                        <div class="flex items-center gap-2 flex-1 min-w-0">
-                            <div class="w-2 h-2 rounded-full shrink-0" style="background:${GROUP_COLORS[ex.group] || '#888'}"></div>
-                            <span class="text-xs font-bold text-zinc-700 dark:text-zinc-300 truncate">${ex.name}</span>
-                        </div>
-                        <div class="flex flex-wrap gap-1 ml-2 justify-end">
-                            ${ex.sets.map(s => `<span class="bg-white dark:bg-zinc-700 px-1.5 py-0.5 rounded-md text-[9px] font-bold mono text-zinc-500 dark:text-zinc-400 whitespace-nowrap">${s.weight}×${s.reps}</span>`).join('')}
-                        </div>
-                    </div>
-                `).join('')}
-            </div>
-        </div>
-    `).join('');
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  CALENDAR RENDERER
-// ═══════════════════════════════════════════════════════════════
-
-let calMonth = new Date();
-
-function renderCalendar() {
-    const grid = $('#calendar-days');
-    const detail = $('#calendar-detail');
-    detail.innerHTML = ''; // Clear stale detail on re-render
-    const y = calMonth.getFullYear(), m = calMonth.getMonth();
-    $('#calendar-title').textContent = `${y}年 ${MONTH_NAMES[m]}`;
-
-    const first = new Date(y, m, 1).getDay();
-    const daysCount = new Date(y, m + 1, 0).getDate();
-    let html = '<div></div>'.repeat(first);
-
-    for (let d = 1; d <= daysCount; d++) {
-        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const dayLogs = Data.state.logs.filter(l => l.date === iso);
-        const hasLog = dayLogs.some(l => l.exercises && l.exercises.length > 0);
-
-        let mainGroup = '';
-        if (hasLog) {
-            const counts = {};
-            dayLogs.forEach(l => (l.exercises || []).forEach(ex => counts[ex.group] = (counts[ex.group] || 0) + 1));
-            const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-            mainGroup = top.length > 0 ? top[0][0] : '';
-        }
-
-        const isToday = iso === getToday();
-        html += `
-            <div class="flex flex-col items-center justify-start min-h-[48px] py-1 rounded-xl cursor-pointer transition-all ${hasLog ? 'bg-zinc-100 dark:bg-zinc-800/60' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/30'} ${isToday ? 'ring-2 ring-orange-500/30' : ''}" data-cal-day="${iso}">
-                <span class="text-[11px] font-bold ${hasLog ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-600'} ${isToday ? 'text-orange-500 dark:text-orange-400' : ''}">${d}</span>
-                ${hasLog ? `<div class="mt-1 flex flex-col items-center gap-0.5"><div class="w-2 h-2 rounded-full" style="background:${GROUP_COLORS[mainGroup] || '#888'}"></div><span class="text-[7px] font-bold text-zinc-400 dark:text-zinc-600 mono">${calcVolume(dayLogs[0])}kg</span></div>` : ''}
-            </div>`;
-    }
-    grid.innerHTML = html;
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  SLEEP TAB RENDERER
-// ═══════════════════════════════════════════════════════════════
-
-let sleepCalMonth = new Date();
-
-function renderSleepTab() {
-    const dateInput = $('#sleep-date');
-    if (!dateInput.value) {
-        dateInput.value = getToday();
-        loadSleepForDate(dateInput.value);
-    }
-    renderSleepCharts();
-    renderSleepCalendar();
-}
-
-function loadSleepForDate(date) {
-    const log = Data.state.logs.find(l => l.date === date);
-    const sleep = log?.sleep || { start: '01:00', end: '09:05', dreams: 0, wakes: 0, tiredness: 'normal' };
-    $('#sleep-start').value = sleep.start;
-    $('#sleep-end').value = sleep.end;
-    $('#sleep-dreams').value = sleep.dreams;
-    $('#sleep-wakes').value = sleep.wakes;
-    $('#sleep-tiredness').value = sleep.tiredness;
-}
-
-function saveSleepFromTab() {
-    const date = $('#sleep-date').value;
-    if (!date) { Toast.show('请选择日期', 'warning'); return; }
-
-    const sleepData = {
-        start: $('#sleep-start').value || '01:00',
-        end: $('#sleep-end').value || '09:05',
-        dreams: parseInt($('#sleep-dreams').value) || 0,
-        wakes: parseInt($('#sleep-wakes').value) || 0,
-        tiredness: $('#sleep-tiredness').value || 'normal'
-    };
-
-    let log = Data.state.logs.find(l => l.date === date);
-    if (log) {
-        log.sleep = sleepData;
-    } else {
-        Data.state.logs.push({
-            id: Date.now().toString(), date, exercises: [],
-            mood: '😊', weight: null, bodyFat: null, notes: '', sleep: sleepData
-        });
-    }
-    Data.saveLogs();
-    renderSleepCharts();
-    renderSleepCalendar();
-    Toast.show('睡眠记录已保存 🌙');
-}
-
 function renderSleepCharts() {
     const logs = [...Data.state.logs].filter(l => l.sleep).sort((a, b) => new Date(a.date) - new Date(b.date));
     const labels = logs.map(l => l.date.slice(5));
@@ -896,8 +1414,8 @@ function renderSleepCharts() {
             labels,
             datasets: [{
                 data: logs.map(l => calcSleepDuration(l.sleep)),
-                borderColor: '#8b5cf6',
-                backgroundColor: isDark ? 'rgba(139,92,246,0.08)' : 'rgba(139,92,246,0.1)',
+                borderColor: '#3877ec',
+                backgroundColor: isDark ? 'rgba(56,119,236,0.08)' : 'rgba(56,119,236,0.1)',
                 fill: true, tension: 0.4, pointRadius: 2, pointHoverRadius: 5, borderWidth: 2
             }]
         },
@@ -911,8 +1429,8 @@ function renderSleepCharts() {
             labels,
             datasets: [{
                 data: logs.map(l => tirednessMap[l.sleep.tiredness] || 2),
-                borderColor: '#10b981',
-                backgroundColor: isDark ? 'rgba(16,185,129,0.08)' : 'rgba(16,185,129,0.1)',
+                borderColor: '#ff862e',
+                backgroundColor: isDark ? 'rgba(255,134,46,0.08)' : 'rgba(255,134,46,0.1)',
                 fill: true, tension: 0.4, stepped: false, pointRadius: 2, pointHoverRadius: 5, borderWidth: 2
             }]
         },
@@ -922,42 +1440,15 @@ function renderSleepCharts() {
         }
     });
 }
-
-function renderSleepCalendar() {
-    const grid = $('#sleep-calendar-days');
-    const y = sleepCalMonth.getFullYear(), m = sleepCalMonth.getMonth();
-    $('#sleep-cal-title').textContent = `${y}年 ${MONTH_NAMES[m]} 睡眠`;
-
-    const first = new Date(y, m, 1).getDay();
-    const daysCount = new Date(y, m + 1, 0).getDate();
-    const tirednessColors = { refreshed: 'bg-emerald-400', normal: 'bg-blue-400', tired: 'bg-amber-400' };
-    let html = '<div></div>'.repeat(first);
-
-    for (let d = 1; d <= daysCount; d++) {
-        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const log = Data.state.logs.find(l => l.date === iso);
-        const hasSleep = log?.sleep;
-        html += `
-            <div class="flex flex-col items-center justify-center min-h-[38px] rounded-lg cursor-pointer transition-all ${hasSleep ? 'bg-zinc-100 dark:bg-zinc-800/50' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/30'}" data-sleep-day="${iso}">
-                <span class="text-[10px] font-bold ${hasSleep ? 'text-zinc-700 dark:text-zinc-300' : 'text-zinc-300 dark:text-zinc-700'}">${d}</span>
-                ${hasSleep ? `<div class="w-1.5 h-1.5 rounded-full mt-0.5 ${tirednessColors[log.sleep.tiredness] || 'bg-zinc-300'}"></div>` : ''}
-            </div>`;
-    }
-    grid.innerHTML = html;
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  STATS RENDERER
-// ═══════════════════════════════════════════════════════════════
-
 function renderStats() {
-    const logs = [...Data.state.logs].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const logs = Data.state.logs.filter(l => l.exercises.length || l.weight || l.bodyFat).sort((a, b) => new Date(a.date) - new Date(b.date));
     const isDark = Theme.isDark;
     updateChartDefaults();
 
     // PRs
     const prs = { s: 0, b: 0, d: 0 };
     logs.forEach(l => (l.exercises || []).forEach(ex => {
+        if (!countsForVolume(ex)) return;
         const max = Math.max(...ex.sets.map(s => s.weight || 0));
         if (ex.name.includes('深蹲')) prs.s = Math.max(prs.s, max);
         if (ex.name.includes('卧推')) prs.b = Math.max(prs.b, max);
@@ -977,7 +1468,7 @@ function renderStats() {
             labels,
             datasets: [{
                 label: '容量',
-                data: logs.map(l => calcVolume(l)),
+                data: logs.map(l => l.exercises.some(countsForVolume) ? calcVolume(l) : null),
                 backgroundColor: isDark ? 'rgba(251,146,60,0.3)' : 'rgba(234,88,12,0.25)',
                 borderColor: isDark ? '#fb923c' : '#ea580c',
                 borderWidth: 1, borderRadius: 6
@@ -986,15 +1477,21 @@ function renderStats() {
         options: { plugins: { legend: { display: false }, zoom }, scales: { y: { beginAtZero: true } } }
     });
 
+    // Match the PR cards when multiple variants of one lift share a log.
+    function topLift(log, name) {
+        const weights = log.exercises.filter(ex => countsForVolume(ex) && ex.name.includes(name))
+            .flatMap(ex => ex.sets.map(s => Number(s.weight)));
+        return weights.length ? Math.max(...weights) : null;
+    }
     // SBD chart
     Charts.create('sbd-chart', {
         type: 'line',
         data: {
             labels,
             datasets: [
-                { label: '深蹲', data: logs.map(l => { const e = (l.exercises||[]).find(e => e.name.includes('深蹲')); return e ? Math.max(...e.sets.map(s => s.weight)) : null; }), borderColor: '#ef4444', tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 },
-                { label: '卧推', data: logs.map(l => { const e = (l.exercises||[]).find(e => e.name.includes('卧推')); return e ? Math.max(...e.sets.map(s => s.weight)) : null; }), borderColor: '#3b82f6', tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 },
-                { label: '硬拉', data: logs.map(l => { const e = (l.exercises||[]).find(e => e.name.includes('硬拉')); return e ? Math.max(...e.sets.map(s => s.weight)) : null; }), borderColor: '#8b5cf6', tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 }
+                { label: '深蹲', data: logs.map(l => topLift(l, '深蹲')), borderColor: GROUP_COLORS['腿部'], tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 },
+                { label: '卧推', data: logs.map(l => topLift(l, '卧推')), borderColor: GROUP_COLORS['胸部'], tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 },
+                { label: '硬拉', data: logs.map(l => topLift(l, '硬拉')), borderColor: GROUP_COLORS['背部'], tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 }
             ]
         },
         options: { plugins: { zoom } }
@@ -1020,8 +1517,8 @@ function renderStats() {
         data: {
             labels,
             datasets: [{
-                data: logs.map(l => l.bodyFat), borderColor: '#ec4899',
-                backgroundColor: isDark ? 'rgba(236,72,153,0.08)' : 'rgba(236,72,153,0.1)',
+                data: logs.map(l => l.bodyFat), borderColor: '#3975ef',
+                backgroundColor: isDark ? 'rgba(57,117,239,0.08)' : 'rgba(57,117,239,0.1)',
                 fill: true, tension: 0.4, pointRadius: 2, borderWidth: 2
             }]
         },
@@ -1029,368 +1526,337 @@ function renderStats() {
     });
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  LIBRARY RENDERER
-// ═══════════════════════════════════════════════════════════════
-
-function renderLibrary() {
-    const list = $('#lib-list');
-    const grouped = {};
-    Data.state.library.forEach((item, idx) => {
-        if (!grouped[item.group]) grouped[item.group] = [];
-        grouped[item.group].push({ ...item, _idx: idx });
-    });
-
-    const order = ['胸部', '背部', '腿部', '肩部', '手臂', '核心', '有氧'];
-    list.innerHTML = order.map(group => {
-        const items = grouped[group] || [];
-        if (!items.length) return '';
-        return `
-            <div class="bg-zinc-50 dark:bg-zinc-800/50 px-4 py-2 text-[10px] font-black text-zinc-400 dark:text-zinc-500 uppercase tracking-widest">${group}</div>
-            ${items.map(item => `
-                <div class="flex items-center justify-between p-3.5 bg-white dark:bg-transparent hover:bg-zinc-50 dark:hover:bg-zinc-800/30 transition-colors group">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-2 h-2 rounded-full" style="background:${GROUP_COLORS[item.group] || '#888'}"></div>
-                        <span class="text-sm font-bold text-zinc-700 dark:text-zinc-300">${item.name}</span>
-                    </div>
-                    <div class="flex items-center gap-1 opacity-50 group-hover:opacity-100 transition-opacity">
-                        <button data-lib-move="${item._idx}:-1" class="w-7 h-7 flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 rounded-lg text-zinc-400 text-xs">↑</button>
-                        <button data-lib-move="${item._idx}:1" class="w-7 h-7 flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 rounded-lg text-zinc-400 text-xs">↓</button>
-                        <button data-lib-del="${item.id}" class="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-red-400 text-lg font-bold">×</button>
-                    </div>
-                </div>
-            `).join('')}`;
-    }).join('');
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  WORKOUT EDITOR
-// ═══════════════════════════════════════════════════════════════
-
 const Editor = {
     current: null,
     isEditing: false,
+    dirty: false,
+    group: '',
 
-    open(id = null) {
-        const overlay = $('#editor-overlay');
-        overlay.classList.remove('hidden');
-        requestAnimationFrame(() => overlay.classList.add('open'));
-
-        const deleteBtn = $('#btn-delete-log');
-        if (id) {
-            const log = Data.state.logs.find(l => l.id === id);
-            this.current = JSON.parse(JSON.stringify(log));
-            this.isEditing = true;
-            deleteBtn.classList.remove('hidden');
-            $('#editor-title').textContent = '编辑记录';
-        } else {
-            const draft = Data.loadDraft();
-            this.current = draft || {
-                id: Date.now().toString(), date: getToday(), exercises: [],
-                mood: '😊', weight: null, bodyFat: null, notes: '',
-                sleep: { start: '01:00', end: '09:05', dreams: 0, wakes: 0, tiredness: 'normal' }
-            };
-            this.isEditing = false;
-            deleteBtn.classList.add('hidden');
-            $('#editor-title').textContent = '记录训练';
+    open(id = null, date = getToday()) {
+        const editing = id !== null;
+        const source = editing ? Data.state.logs.find(log => String(log.id) === String(id)) : Data.loadDraft();
+        if (editing && !source) return;
+        this.current = source ? JSON.parse(JSON.stringify(source)) : {
+            id: logId(), date, exercises: [], mood: '😊', weight: null, bodyFat: null, notes: ''
+        };
+        // Earlier versions could leave an edited or already saved entry in the draft key.
+        if (!editing && source && Data.state.logs.some(l => String(l.id) === String(source.id))) {
+            this.current.id = logId();
+            Toast.show('草稿与历史记录重合，保存时会另存一条');
         }
-
-        if (!this.current.sleep) {
-            this.current.sleep = { start: '01:00', end: '09:05', dreams: 0, wakes: 0, tiredness: 'normal' };
-        }
-
+        this.isEditing = editing;
+        this.returnFocus = document.activeElement;
+        this.dirty = false;
+        this.group = '';
+        $('#editor-title').textContent = editing ? '编辑训练' : source ? '继续记录' : '记录训练';
+        $('#btn-editor-cancel').textContent = editing ? '取消' : '返回';
+        $('#btn-delete-log').hidden = !editing;
+        $('#btn-delete-draft').hidden = editing || !source;
         $('#edit-date').value = this.current.date;
-        $('#edit-mood').value = this.current.mood;
-        $('#edit-weight').value = this.current.weight || '';
-        $('#edit-fat').value = this.current.bodyFat || '';
+        const mood = $('#edit-mood');
+        mood.querySelector('[data-custom]')?.remove();
+        if (this.current.mood && !Array.from(mood.options).some(o => o.value === this.current.mood)) {
+            const option = new Option(this.current.mood, this.current.mood);
+            option.dataset.custom = '';
+            mood.add(option);
+        }
+        mood.value = this.current.mood || '😊';
+        $('#edit-weight').value = this.current.weight ?? '';
+        $('#edit-fat').value = this.current.bodyFat ?? '';
         $('#edit-notes').value = this.current.notes || '';
-
+        $('#edit-lib-search').value = '';
         this.renderExercises();
         this.renderLibGrid();
+        $('#editor-overlay').hidden = false;
+        $('#app').inert = true;
+        $('#editor-scroll').scrollTop = 0;
+        $('#btn-editor-cancel').focus({ preventScroll: true });
     },
 
-    close() {
-        const overlay = $('#editor-overlay');
-        overlay.classList.remove('open');
-        setTimeout(() => overlay.classList.add('hidden'), 450);
-        Timer.hide();
+    close(finished = false) {
+        if (!this.current) return;
+        if (!finished && this.dirty) {
+            if (this.isEditing) {
+                if (!confirm('放弃对这条历史记录的修改吗？')) return;
+            } else if (!this.saveDraft()) return;
+        }
+        this.current = null;
+        $('#editor-overlay').hidden = true;
+        $('#app').inert = false;
+        this.returnFocus?.focus({ preventScroll: true });
+        Router.refresh();
     },
 
     syncInputs() {
-        if (!this.current) return;
-        this.current.date = $('#edit-date').value;
-        this.current.mood = $('#edit-mood').value;
-        this.current.weight = parseFloat($('#edit-weight').value) || null;
-        this.current.bodyFat = parseFloat($('#edit-fat').value) || null;
-        this.current.notes = $('#edit-notes').value;
+        const log = this.current;
+        log.date = $('#edit-date').value;
+        log.mood = $('#edit-mood').value;
+        log.weight = $('#edit-weight').value === '' ? null : Number($('#edit-weight').value);
+        log.bodyFat = $('#edit-fat').value === '' ? null : Number($('#edit-fat').value);
+        log.notes = $('#edit-notes').value;
     },
 
     save() {
+        if (!this.current) return;
         this.syncInputs();
-        if (!this.current.exercises.length) {
-            Toast.show('请至少添加一个动作', 'warning');
-            return;
+        const log = this.current;
+        if (!log.date) return Toast.show('请选择训练日期','warning');
+        if (!log.exercises.length) return Toast.show('请至少添加一个动作','warning');
+        if (log.weight < 0 || log.bodyFat < 0 || log.bodyFat > 100) return Toast.show('请检查体重和体脂率','warning');
+        if (log.exercises.some(ex => ex.sets.some(s => MODES[modeOf(ex)].fields.some(key => s[key] < 0)))) {
+            return Toast.show('训练数据不能为负数','warning');
         }
-        // Validate sets
-        this.current.exercises.forEach(ex => {
-            ex.sets = ex.sets.filter(s => s.weight >= 0 && s.reps >= 0);
-            if (!ex.sets.length) ex.sets = [{ weight: 0, reps: 0 }];
-        });
-
-        const idx = Data.state.logs.findIndex(l => l.id === this.current.id);
-        if (idx > -1) Data.state.logs[idx] = this.current;
-        else Data.state.logs.push(this.current);
-
-        Data.saveLogs();
-        Data.clearDraft();
-        Toast.show('训练记录已保存 💪');
-        renderDashboard();
-        // Refresh whichever view is active
-        if (Router.current === 'calendar') renderCalendar();
-        if (Router.current === 'sleep') { renderSleepCharts(); renderSleepCalendar(); }
-        if (Router.current === 'stats') renderStats();
-        this.close();
+        const logs = [...Data.state.logs];
+        if (this.isEditing) {
+            const i = logs.findIndex(l => l.id === log.id);
+            if (i < 0) return Toast.show('找不到原记录，未保存','error');
+            logs[i] = log;
+        } else {
+            if (logs.some(l => String(l.id) === String(log.id))) log.id = logId();
+            logs.push(log);
+        }
+        if (!Data.saveLogs(logs)) return;
+        const cleared = this.isEditing || !Data.state.draft || Data.clearDraft();
+        if (Router.current === 'calendar') selected.workout = log.date;
+        if (Router.current === 'home' && !this.isEditing) {
+            $('#log-range').value = 'all';
+            $('#main-scroll').scrollTop = 0;
+        }
+        this.close(true);
+        Toast.show(cleared ? '训练已保存' : '训练已保存，草稿未清除');
     },
 
-    saveDraft: debounce(function() {
-        if (Editor.current) Data.saveDraft(Editor.current);
-    }, 500),
+    saveDraft() {
+        if (this.isEditing || !this.current) return true;
+        if (!Data.saveDraft(this.current)) return false;
+        $('#btn-delete-draft').hidden = false;
+        return true;
+    },
 
     handleInput() {
+        this.dirty = true;
         this.syncInputs();
+        // Persist the small draft immediately, before the shortcut can be suspended.
         this.saveDraft();
+    },
+
+    changed() {
+        this.handleInput();
+        this.renderExercises();
     },
 
     addExercise(libId) {
-        this.syncInputs();
-        const item = Data.state.library.find(i => i.id === libId);
+        const item = catalog().find(i => String(i.id) === String(libId));
         if (!item) return;
-        this.current.exercises.push({
-            id: item.id, name: item.name, group: item.group,
-            sets: [{ weight: 0, reps: 0 }]
-        });
-        this.renderExercises();
-        this.saveDraft();
+        const measure = defaultMode(item);
+        this.current.exercises.push({ ...item, measure, sets: [newSet(measure)] });
+        $('#edit-lib-search').blur();
+        this.changed();
+        $('#edit-exercises').lastElementChild.scrollIntoView({ block: 'nearest' });
     },
 
-    removeExercise(idx) {
-        this.syncInputs();
-        this.current.exercises.splice(idx, 1);
-        this.renderExercises();
-        this.saveDraft();
+    removeExercise(i) {
+        if (this.current.exercises[i].sets.some(s => Object.values(s).some(Boolean)) && !confirm('移除这个动作和已填写的组次吗？')) return;
+        this.current.exercises.splice(i, 1);
+        this.changed();
     },
 
-    addSet(exIdx) {
-        this.syncInputs();
-        const ex = this.current.exercises[exIdx];
-        const last = ex.sets[ex.sets.length - 1];
-        ex.sets.push({ weight: last ? last.weight : 0, reps: last ? last.reps : 0 });
-        this.renderExercises();
-        this.saveDraft();
+    addSet(i) {
+        const sets = this.current.exercises[i].sets;
+        const last = sets[sets.length-1];
+        sets.push(newSet(modeOf(this.current.exercises[i]), last));
+        this.changed();
+        $('[data-editor-addset="' + i + '"]').scrollIntoView({ block: 'nearest' });
     },
 
-    removeSet(exIdx, sIdx) {
-        this.syncInputs();
-        if (this.current.exercises[exIdx].sets.length > 1) {
-            this.current.exercises[exIdx].sets.splice(sIdx, 1);
-            this.renderExercises();
-            this.saveDraft();
-        }
-    },
-
-    updateSet(exIdx, sIdx, field, val) {
-        this.current.exercises[exIdx].sets[sIdx][field] = Math.max(0, parseFloat(val) || 0);
-        this.saveDraft();
+    removeSet(i, j) {
+        const sets = this.current.exercises[i].sets;
+        if (sets.length < 2) return;
+        sets.splice(j,1);
+        this.changed();
     },
 
     deleteLog() {
-        if (!confirm('确定删除此记录？')) return;
-        Data.state.logs = Data.state.logs.filter(l => l.id !== this.current.id);
-        Data.saveLogs();
-        Data.clearDraft();
-        Toast.show('记录已删除', 'info');
-        renderDashboard();
-        // Also refresh calendar/sleep views so deleted entries disappear
-        if (Router.current === 'calendar') renderCalendar();
-        if (Router.current === 'sleep') { renderSleepCharts(); renderSleepCalendar(); }
-        this.close();
+        if (!this.isEditing || !confirm('确定删除本次训练吗？')) return;
+        const logs = [...Data.state.logs];
+        const idx = logs.findIndex(l => l.id === this.current.id);
+        if (idx < 0) return;
+        if (logs[idx].sleep) logs[idx] = { ...logs[idx], exercises: [], weight: null, bodyFat: null, notes: '', mood: '😊' };
+        else logs.splice(idx,1);
+        if (!Data.saveLogs(logs)) return;
+        this.close(true);
+        Toast.show('已删除本次训练');
     },
 
     renderExercises() {
-        const list = $('#edit-exercises');
-        list.innerHTML = this.current.exercises.map((ex, exIdx) => `
-            <div class="glass-card p-4 border-l-4 space-y-3" style="border-left-color:${GROUP_COLORS[ex.group] || '#888'}">
-                <div class="flex justify-between items-center">
-                    <span class="font-display font-bold text-sm text-zinc-800 dark:text-zinc-100">${ex.name}</span>
-                    <button data-editor-rmex="${exIdx}" class="text-red-400 font-bold text-[10px] uppercase px-2 py-1">移除</button>
+        const exercises = this.current.exercises;
+        $('#edit-count').textContent = exercises.length || '';
+        $('#edit-exercises').innerHTML = exercises.map((ex,i) => {
+            const mode = modeOf(ex);
+            const fields = MODES[mode].fields;
+            const legacy = !ex.measure && defaultMode(ex) !== 'strength';
+            const headers = fields.map(key => `<span>${unitLabel(mode,key)}</span>`).join('');
+            return `<section class="card set-card" style="--group:${groupColor(ex.group)}">
+                <div class="row"><h3>${escapeHTML(ex.name)}</h3><button data-editor-rmex="${i}">移除</button></div>
+                <div class="row set-options">${groupTag(ex.group || '其他')}
+                    ${measureSelect('data-set-mode="'+i+'"',ex.name,mode)}
                 </div>
-                <div class="space-y-1.5">
-                    ${ex.sets.map((s, sIdx) => `
-                        <div class="flex items-center gap-1.5">
-                            <span class="bg-zinc-100 dark:bg-zinc-800 text-zinc-400 font-bold h-9 w-7 shrink-0 flex items-center justify-center rounded-lg mono text-[11px]">${sIdx + 1}</span>
-                            <input type="number" step="0.5" value="${s.weight}" class="flex-1 min-w-0 bg-zinc-100 dark:bg-zinc-800 h-9 text-center rounded-lg font-bold mono text-xs border-0 text-zinc-800 dark:text-zinc-200" data-editor-set="${exIdx}:${sIdx}:weight" min="0" placeholder="kg">
-                            <input type="number" step="1" value="${s.reps}" class="flex-1 min-w-0 bg-zinc-100 dark:bg-zinc-800 h-9 text-center rounded-lg font-bold mono text-xs border-0 text-zinc-800 dark:text-zinc-200" data-editor-set="${exIdx}:${sIdx}:reps" min="0" placeholder="次">
-                            <button data-editor-rmset="${exIdx}:${sIdx}" class="text-zinc-300 dark:text-zinc-600 text-lg font-bold w-7 shrink-0 flex items-center justify-center h-9">&times;</button>
-                        </div>
-                    `).join('')}
+                ${mode === 'weighted' ? '<p>仅填额外负重，自重训练填 0。</p>' : ''}
+                ${legacy ? '<p>旧记录沿用原单位，可手动切换。</p>' : ''}
+                <div class="sets" style="--fields:${fields.length}">
+                    <div class="set-row set-head"><span>组</span>${headers}</div>
+                    ${ex.sets.map((s,j) => `<div class="set-row">
+                        <span>${j+1}</span>
+                        ${fields.map(key => `<input type="number" inputmode="${key === 'reps' ? 'numeric' : 'decimal'}"
+                            step="${key === 'reps' ? 1 : 'any'}" min="0" value="${Number(s[key]) || ''}"
+                            placeholder="${mode === 'weighted' && key === 'weight' ? '自重 0' : '0'}"
+                            aria-label="第 ${j+1} 组${unitLabel(mode,key)}" data-editor-set="${i}:${j}:${key}">`).join('')}
+                        <button data-editor-rmset="${i}:${j}" aria-label="删除第 ${j+1} 组" ${ex.sets.length < 2 ? 'disabled' : ''}>${icon('x')}</button>
+                    </div>`).join('')}
                 </div>
-                <button data-editor-addset="${exIdx}" class="w-full py-2 bg-zinc-50 dark:bg-zinc-800/60 text-[10px] font-bold rounded-lg border border-dashed border-zinc-200 dark:border-zinc-700 text-zinc-400 active:scale-[0.98] transition-transform">+ 新组次</button>
-            </div>
-        `).join('');
-        // Ensure scroll container recalculates after DOM change
-        const scrollEl = $('#editor-scroll');
-        if (scrollEl) { scrollEl.style.overflow = 'hidden'; requestAnimationFrame(() => scrollEl.style.overflow = 'auto'); }
+                <button data-editor-addset="${i}" class="secondary">${icon('plus')}再加一组</button>
+            </section>`;
+        }).join('');
     },
 
-    renderLibGrid(query = '') {
+    renderLibGrid() {
+        const library = catalog();
+        const query = normalize($('#edit-lib-search').value);
+        const groups = ['', '常用', ...libraryGroups(library)];
+        $('#edit-groups').innerHTML = groups.map(group => `<button data-group="${escapeHTML(group)}"
+            aria-pressed="${group === this.group}">${group && group !== '常用' ? groupDot(group) : ''}${escapeHTML(group) || '全部'}</button>`).join('');
+        let items;
+        if (this.group === '常用') {
+            const counts = new Map();
+            for (const log of Data.state.logs) for (const ex of log.exercises)
+                counts.set(ex.name,(counts.get(ex.name) || 0)+1);
+            items = library.filter(item => counts.has(item.name))
+                .sort((a,b) => counts.get(b.name) - counts.get(a.name)).slice(0,16);
+        } else {
+            items = library.filter(item => (!this.group || item.group === this.group)
+                && normalize(item.name + item.group).includes(query));
+        }
         const grid = $('#edit-lib-grid');
-        const q = query.toLowerCase();
-        const items = q
-            ? Data.state.library.filter(i => i.name.toLowerCase().includes(q) || i.group.includes(q))
-            : Data.state.library;
-
-        grid.innerHTML = items.map(item => `
-            <button data-editor-addex="${item.id}" class="p-2.5 glass-card text-left active:scale-95 transition-transform">
-                <div class="text-[8px] font-bold uppercase tracking-wider mb-0.5" style="color:${GROUP_COLORS[item.group]}">${item.group}</div>
-                <div class="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 truncate">${item.name}</div>
-            </button>
-        `).join('');
+        const empty = this.group === '常用' ? '保存训练后，这里会显示常练的动作。' : '没有匹配的动作，可在动作库中添加。';
+        grid.innerHTML = items.map(item => `<button data-editor-addex="${escapeHTML(item.id)}" style="--group:${groupColor(item.group)}">
+            <span><b>${escapeHTML(item.name)}</b><small>${groupDot(item.group)}${escapeHTML(item.group)}</small></span>${icon('plus')}</button>`).join('') || `<p>${empty}</p>`;
+        grid.scrollTop = 0;
     }
 };
-
-// ═══════════════════════════════════════════════════════════════
-//  REST TIMER
-// ═══════════════════════════════════════════════════════════════
 
 const Timer = {
-    total: 90,
-    remaining: 90,
-    interval: null,
-    running: false,
+    key: 'fitlog_rest_timer_v1',
+    total: 120,
+    remaining: 120,
+    leftMs: 120000,
+    deadline: null,
+    snapshot: null,
+    transient: false,
 
     show() {
-        $('#timer-widget').classList.remove('hidden');
-        this.render();
+        this.restore();
+        $('#timer-widget').showModal();
     },
 
-    hide() {
-        this.stop();
-        $('#timer-widget').classList.add('hidden');
+    restore() {
+        try {
+            const raw = localStorage.getItem(this.key);
+            if (raw !== this.snapshot) {
+                const state = JSON.parse(raw);
+                const valid = state && [120,180,240,300].includes(state.total)
+                    && Number.isInteger(state.leftMs) && state.leftMs > 0 && state.leftMs <= state.total * 1000
+                    && (state.deadline === null || Number.isSafeInteger(state.deadline));
+                this.total = valid ? state.total : 120;
+                this.leftMs = valid ? state.leftMs : 120000;
+                this.deadline = valid ? state.deadline : null;
+                this.snapshot = raw;
+                this.transient = false;
+            }
+        } catch { this.transient = true; }
+        this.refresh();
     },
+
+    // Never let an old tab finishing its countdown overwrite a more recent timer.
+    commit(total, leftMs, deadline) {
+        const raw = JSON.stringify({ total, leftMs, deadline });
+        try {
+            if (localStorage.getItem(this.key) !== this.snapshot) {
+                this.restore();
+                return false;
+            }
+            if (raw !== this.snapshot) localStorage.setItem(this.key, raw);
+            this.snapshot = raw;
+            this.transient = false;
+        } catch { this.transient = true; }
+        Object.assign(this, { total, leftMs, deadline });
+        this.refresh();
+        return true;
+    },
+
+    set(seconds) {
+        if ([120,180,240,300].includes(seconds)) this.commit(seconds, seconds * 1000, null);
+    },
+
+    reset() { this.set(this.total); },
 
     toggle() {
-        if (this.running) this.pause();
-        else this.start();
+        if (this.deadline === null) {
+            this.commit(this.total, this.leftMs, Date.now() + this.leftMs);
+        } else {
+            const ms = Math.min(this.leftMs, this.deadline - Date.now());
+            if (ms <= 0) return this.tick();
+            this.commit(this.total, ms, null);
+        }
     },
 
-    set(sec) {
-        this.stop();
-        this.total = sec;
-        this.remaining = sec;
-        this.render();
-    },
-
-    start() {
-        if (this.remaining <= 0) this.remaining = this.total;
-        this.running = true;
-        this.interval = setInterval(() => {
-            this.remaining--;
-            this.render();
-            if (this.remaining <= 0) {
-                this.stop();
-                Toast.show('休息结束！继续训练 💪', 'info');
-                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-            }
-        }, 1000);
-        this.render();
-    },
-
-    pause() {
+    refresh() {
         clearInterval(this.interval);
-        this.running = false;
-        this.render();
+        // The interval only repaints. The deadline survives suspended tabs and restarts.
+        if (this.deadline !== null && !document.hidden) this.interval = setInterval(() => this.tick(), 250);
+        this.tick(true);
     },
 
-    stop() {
-        clearInterval(this.interval);
-        this.running = false;
-        this.interval = null;
-    },
-
-    render() {
-        const display = $('#timer-display');
-        const ring = $('#timer-ring');
-        const btn = $('#btn-timer-action');
-        if (!display) return;
-
-        const m = Math.floor(this.remaining / 60);
-        const s = this.remaining % 60;
-        display.textContent = `${m}:${String(s).padStart(2, '0')}`;
-
-        const circumference = 2 * Math.PI * 44; // ~276.46
-        const progress = this.total > 0 ? (this.total - this.remaining) / this.total : 0;
-        ring.style.strokeDashoffset = (circumference * progress).toString();
-
-        btn.textContent = this.running ? '暂停' : (this.remaining < this.total && this.remaining > 0 ? '继续' : '开始');
+    tick(force = false) {
+        if (document.hidden) {
+            clearInterval(this.interval);
+            return;
+        }
+        const ms = this.deadline === null ? this.leftMs : Math.min(this.leftMs, this.deadline - Date.now());
+        if (ms <= 0) {
+            if (!this.commit(this.total, this.total * 1000, null)) return;
+            $('#timer-widget').close();
+            Toast.show('休息结束，继续训练');
+            navigator.vibrate?.([200,100,200]);
+            return;
+        }
+        const seconds = Math.ceil(ms / 1000);
+        if (!force && seconds === this.remaining) return;
+        this.remaining = seconds;
+        const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
+        const running = this.deadline !== null;
+        const paused = !running && this.leftMs < this.total * 1000;
+        const active = running || paused;
+        $('#timer-display').textContent = time;
+        $('#timer-ring').style.strokeDashoffset = 276.46 * (1 - seconds / this.total);
+        $('#quick-timer span').textContent = active ? time : '';
+        $('#quick-timer').setAttribute('aria-label', '休息计时器' + (active ? (paused ? ' 已暂停 ' : ' 剩余 ') + time : ''));
+        $('#btn-timer-toggle').innerHTML = icon('timer') + (active ? time : '休息计时');
+        $('#btn-timer-action').textContent = running ? '暂停' : paused ? '继续' : '开始';
+        $('#btn-timer-reset').disabled = !active;
+        const hint = this.transient ? '本机存储不可用，退出后可能无法恢复' : paused ? '计时已暂停' :
+            '离开后仍计时，返回时查看剩余时间';
+        if ($('#timer-status').textContent !== hint) $('#timer-status').textContent = hint;
+        $$('[data-timer-set]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.timerSet) === this.total));
     }
 };
-
-// ═══════════════════════════════════════════════════════════════
-//  SETTINGS & EXPORTS
-// ═══════════════════════════════════════════════════════════════
-
-function exportJSON() {
-    const data = {
-        version: '3.0',
-        logs: Data.state.logs,
-        library: Data.state.library,
-        banner: Data.state.banner,
-        timestamp: Date.now()
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `FitLog_Backup_${getToday()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    Toast.show('备份已导出 ✅');
-}
-
-function importJSON(input) {
-    const file = input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        try {
-            const data = JSON.parse(e.target.result);
-            if (!data.logs || !Array.isArray(data.logs)) throw new Error('无效的备份文件');
-            if (!confirm('导入备份将覆盖当前记录。确定继续吗？')) return;
-
-            Data.state.logs = data.logs;
-            Data.state.library = data.library || Data.state.library;
-            Data.state.banner = data.banner || Data.state.banner;
-
-            Data.saveLogs();
-            Data.saveLib();
-            Data.saveBanner();
-
-            Toast.show('数据恢复成功！正在重新加载...', 'success');
-            setTimeout(() => location.reload(), 1000);
-        } catch (err) {
-            Toast.show('导入失败: ' + err.message, 'error');
-        }
-    };
-    reader.readAsText(file);
-    input.value = '';
-}
 
 function exportMarkdown() {
     let md = '# FitLog 训练日志导出\n\n';
-    [...Data.state.logs].sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(l => {
+    Data.state.logs.filter(l => SHOW_SLEEP || l.exercises.length || l.weight || l.bodyFat).sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(l => {
         md += `## ${l.date} ${l.mood || ''}\n- 总容量: ${calcVolume(l)}kg\n- 体重: ${l.weight || '--'}kg / 体脂: ${l.bodyFat || '--'}%\n`;
         (l.exercises || []).forEach(ex => {
             md += `### ${ex.name} (${ex.group})\n`;
-            ex.sets.forEach((s, i) => md += `- 组${i + 1}: ${s.weight}kg x ${s.reps}次\n`);
+            ex.sets.forEach((s, i) => md += `- 组${i + 1}: ${setText(ex,s)}\n`);
         });
         if (l.notes) md += `\n> 📝 ${l.notes}\n`;
         md += '\n---\n\n';
@@ -1400,204 +1866,16 @@ function exportMarkdown() {
     a.href = URL.createObjectURL(blob);
     a.download = `FitLog_Export_${getToday()}.md`;
     a.click();
-    URL.revokeObjectURL(a.href);
-    Toast.show('Markdown 已导出 📄');
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  EVENT DELEGATION & BINDINGS
-// ═══════════════════════════════════════════════════════════════
-
-function initEvents() {
-    // Nav tabs
-    $$('[data-nav]').forEach(btn => {
-        btn.addEventListener('click', () => Router.switchTo(btn.dataset.nav));
-    });
-
-    // Dashboard - new workout
-    $('#btn-new-workout').addEventListener('click', () => Editor.open());
-
-    // Dashboard - edit log (event delegation)
-    $('#log-list').addEventListener('click', (e) => {
-        const el = e.target.closest('[data-edit-log]');
-        if (el) Editor.open(el.dataset.editLog);
-    });
-
-    // Calendar navigation
-    $('#cal-prev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); });
-    $('#cal-next').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });
-
-    // Calendar day click
-    $('#calendar-days').addEventListener('click', (e) => {
-        const el = e.target.closest('[data-cal-day]');
-        if (!el) return;
-        const iso = el.dataset.calDay;
-        const dayLogs = Data.state.logs.filter(l => l.date === iso);
-        const detail = $('#calendar-detail');
-        if (dayLogs.some(l => l.exercises && l.exercises.length)) {
-            const mainGroups = {};
-            dayLogs.forEach(l => (l.exercises||[]).forEach(ex => mainGroups[ex.group] = (mainGroups[ex.group]||0)+1));
-            const topGroup = Object.entries(mainGroups).sort((a,b) => b[1]-a[1])[0]?.[0] || '';
-            detail.innerHTML = dayLogs.filter(l => l.exercises?.length).map(log => `
-                <div class="glass-card p-4 mt-3 flex justify-between items-center card-press" data-edit-log="${log.id}">
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl">${log.mood || '😊'}</span>
-                        <div>
-                            <div class="font-display font-bold text-sm text-zinc-800 dark:text-zinc-100">${log.date}</div>
-                            <div class="text-[10px] font-bold text-zinc-400 mt-0.5">主练: ${topGroup} · 容量 ${calcVolume(log)}kg</div>
-                        </div>
-                    </div>
-                    <button class="bg-orange-50 dark:bg-orange-500/10 px-3 py-1.5 rounded-lg text-orange-500 font-bold text-[10px]" data-edit-log="${log.id}">详情</button>
-                </div>`).join('');
-        } else {
-            detail.innerHTML = '<div class="py-8 text-center text-zinc-300 dark:text-zinc-700 text-xs italic mt-3">这天没有训练记录 💤</div>';
-        }
-    });
-
-    // Calendar detail click
-    $('#calendar-detail').addEventListener('click', (e) => {
-        const el = e.target.closest('[data-edit-log]');
-        if (el) Editor.open(el.dataset.editLog);
-    });
-
-    // Sleep tab
-    $('#sleep-date').addEventListener('change', (e) => loadSleepForDate(e.target.value));
-    $('#btn-save-sleep').addEventListener('click', saveSleepFromTab);
-    $('#sleepcal-prev').addEventListener('click', () => { sleepCalMonth.setMonth(sleepCalMonth.getMonth() - 1); renderSleepCalendar(); });
-    $('#sleepcal-next').addEventListener('click', () => { sleepCalMonth.setMonth(sleepCalMonth.getMonth() + 1); renderSleepCalendar(); });
-
-    // Sleep calendar day click
-    $('#sleep-calendar-days').addEventListener('click', (e) => {
-        const el = e.target.closest('[data-sleep-day]');
-        if (el) {
-            $('#sleep-date').value = el.dataset.sleepDay;
-            loadSleepForDate(el.dataset.sleepDay);
-        }
-    });
-
-    // Library
-    $('#btn-add-lib').addEventListener('click', () => {
-        const name = $('#lib-new-name').value.trim();
-        const group = $('#lib-new-group').value;
-        if (!name) { Toast.show('请输入动作名称', 'warning'); return; }
-        let lastIdx = -1;
-        Data.state.library.forEach((item, i) => { if (item.group === group) lastIdx = i; });
-        const newItem = { id: Date.now().toString(), name, group };
-        if (lastIdx === -1) Data.state.library.push(newItem);
-        else Data.state.library.splice(lastIdx + 1, 0, newItem);
-        Data.saveLib();
-        renderLibrary();
-        $('#lib-new-name').value = '';
-        Toast.show(`已添加: ${name}`, 'success');
-    });
-
-    // Library delegation
-    $('#lib-list').addEventListener('click', (e) => {
-        const moveBtn = e.target.closest('[data-lib-move]');
-        if (moveBtn) {
-            const [idx, dir] = moveBtn.dataset.libMove.split(':').map(Number);
-            const newIdx = idx + dir;
-            if (newIdx >= 0 && newIdx < Data.state.library.length) {
-                [Data.state.library[idx], Data.state.library[newIdx]] = [Data.state.library[newIdx], Data.state.library[idx]];
-                Data.saveLib();
-                renderLibrary();
-            }
-            return;
-        }
-        const delBtn = e.target.closest('[data-lib-del]');
-        if (delBtn) {
-            if (!confirm('确定移除此动作？')) return;
-            Data.state.library = Data.state.library.filter(i => i.id !== delBtn.dataset.libDel);
-            Data.saveLib();
-            renderLibrary();
-            Toast.show('动作已移除', 'info');
-        }
-    });
-
-    // Settings
-    $('#btn-theme-toggle').addEventListener('click', () => Theme.toggle());
-    $('#btn-save-banner').addEventListener('click', () => {
-        Data.state.banner = $('#settings-banner').value;
-        Data.saveBanner();
-        $('#header-banner').textContent = Data.state.banner;
-        Toast.show('标语已更新 ✨');
-    });
-    $('#btn-export-json').addEventListener('click', exportJSON);
-    $('#btn-import-trigger').addEventListener('click', () => $('#import-file').click());
-    $('#import-file').addEventListener('change', (e) => importJSON(e.target));
-    $('#btn-export-md').addEventListener('click', exportMarkdown);
-    $('#btn-clear-data').addEventListener('click', () => {
-        if (!confirm('⚠️ 确定要清空所有数据吗？此操作无法撤销。')) return;
-        localStorage.clear();
-        Toast.show('数据已清空，正在重新加载...');
-        setTimeout(() => location.reload(), 1000);
-    });
-
-    // Editor events
-    $('#btn-editor-cancel').addEventListener('click', () => Editor.close());
-    $('#btn-editor-save').addEventListener('click', () => Editor.save());
-    $('#btn-delete-log').addEventListener('click', () => Editor.deleteLog());
-
-    // Editor input handlers
-    ['edit-date', 'edit-mood', 'edit-weight', 'edit-fat', 'edit-notes'].forEach(id => {
-        $(`#${id}`).addEventListener('input', () => Editor.handleInput());
-    });
-
-    // Editor exercise delegation
-    $('#edit-exercises').addEventListener('click', (e) => {
-        const rmex = e.target.closest('[data-editor-rmex]');
-        if (rmex) { Editor.removeExercise(parseInt(rmex.dataset.editorRmex)); return; }
-        const rmset = e.target.closest('[data-editor-rmset]');
-        if (rmset) { const [ei, si] = rmset.dataset.editorRmset.split(':').map(Number); Editor.removeSet(ei, si); return; }
-        const addset = e.target.closest('[data-editor-addset]');
-        if (addset) { Editor.addSet(parseInt(addset.dataset.editorAddset)); return; }
-    });
-
-    // Editor set input
-    $('#edit-exercises').addEventListener('input', (e) => {
-        const ds = e.target.dataset.editorSet;
-        if (ds) {
-            const [ei, si, field] = ds.split(':');
-            Editor.updateSet(parseInt(ei), parseInt(si), field === 'weight' ? 'weight' : 'reps', e.target.value);
-        }
-    });
-
-    // Editor library search
-    $('#edit-lib-search').addEventListener('input', debounce((e) => {
-        Editor.renderLibGrid(e.target.value);
-    }, 200));
-
-    // Editor quick-add exercise delegation
-    $('#edit-lib-grid').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-editor-addex]');
-        if (btn) Editor.addExercise(btn.dataset.editorAddex);
-    });
-
-    // Timer events
-    $('#btn-timer-toggle').addEventListener('click', () => {
-        const widget = $('#timer-widget');
-        widget.classList.toggle('hidden');
-        if (!widget.classList.contains('hidden')) Timer.render();
-    });
-    $('#btn-timer-close').addEventListener('click', () => Timer.hide());
-    $('#btn-timer-action').addEventListener('click', () => Timer.toggle());
-    $$('[data-timer-set]').forEach(btn => {
-        btn.addEventListener('click', () => Timer.set(parseInt(btn.dataset.timerSet)));
-    });
-
-    // Swipe gestures for tab navigation
-    initSwipeGestures();
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  SWIPE GESTURES
-// ═══════════════════════════════════════════════════════════════
 
 function initSwipeGestures() {
     const main = $('#main-scroll');
     let startX = 0, startY = 0, swiping = false;
 
     main.addEventListener('touchstart', (e) => {
+        swiping = false;
+        if (e.touches.length !== 1 || e.target.closest('canvas,input,select,textarea') || Router.current === 'settings') return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         swiping = true;
@@ -1618,33 +1896,202 @@ function initSwipeGestures() {
     }, { passive: true });
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  INITIALIZATION
-// ═══════════════════════════════════════════════════════════════
+function initEvents() {
+    const on = (selector, type, fn) => $(selector).addEventListener(type,fn);
+    const click = (selector, fn) => on(selector,'click',fn);
+    $$('[data-nav]').forEach(b => b.onclick = () => Router.switchTo(b.dataset.nav));
+    click('#home-link', () => Router.switchTo('home'));
+    const leaveSettings = () => Router.switchTo(Router.previous);
+    click('#settings', () => Router.current === 'settings' ? leaveSettings() : Router.switchTo('settings'));
+    click('#settings-close', leaveSettings);
+    click('#btn-new-workout', () => Editor.open());
+    click('#week', e => {
+        const day = e.target.closest('[data-week]');
+        if (day) {
+            selected.workout = day.dataset.week;
+            Router.switchTo('calendar');
+        }
+    });
+    on('#log-range','change', () => { logLimit = 20; renderDashboard(); });
+    click('#main-scroll', e => {
+        const entry = e.target.closest('[data-edit-log]');
+        if (entry) Editor.open(entry.dataset.editLog);
+        if (e.target.closest('#cal-new')) Editor.open(null, selected.workout);
+        if (e.target.closest('.more')) { logLimit += 20; renderDashboard(); }
+        if (e.target.closest('#show-all')) { $('#log-range').value = 'all'; renderDashboard(); }
+    });
+    click('#cal-today', () => { selected.workout = getToday(); renderCalendar(); });
+    for (const kind of ['workout','sleep']) {
+        const prefix = kind === 'workout' ? '#' : '#sleep-';
+        for (const [dir, delta] of [['prev',-1],['next',1]]) {
+            click(prefix+'cal-'+dir, () => {
+                const d = readDate(selected[kind]);
+                selected[kind] = formatISO(new Date(d.getFullYear(), d.getMonth()+delta, 1));
+                renderCalendar(kind);
+            });
+        }
+        click(prefix+'calendar-days', e => {
+            const iso = e.target.closest('[data-day]')?.dataset.day;
+            if (!iso) return;
+            if (kind === 'sleep') {
+                loadSleepForDate(iso);
+                $('#main-scroll').scrollTop = 0;
+            } else {
+                selected.workout = iso;
+                renderCalendar();
+            }
+        });
+    }
+    on('#sleep-date','change', e => loadSleepForDate(e.target.value));
+    click('#btn-save-sleep', saveSleepFromTab);
 
-function init() {
-    // Load data
-    Data.load();
+    $('#lib-new-group').innerHTML = GROUPS.map(name => `<option>${name}</option>`).join('');
+    $('#lib-new-mode').innerHTML = '<option value="">自动匹配计量方式</option>' +
+        Object.entries(MODES).map(([k, mode]) => `<option value="${k}">${mode.title}</option>`).join('');
+    function toggleLibraryForm() {
+        const form = $('#lib-form');
+        form.hidden = !form.hidden;
+        $('#lib-toggle').setAttribute('aria-expanded',String(!form.hidden));
+        $('#lib-toggle').textContent = form.hidden ? '＋ 新增动作' : '取消';
+        if (!form.hidden) $('#lib-new-name').focus();
+    }
+    click('#lib-toggle',toggleLibraryForm);
+    on('#lib-search','input',renderLibrary);
+    on('#lib-form','submit', e => {
+        e.preventDefault();
+        const name = $('#lib-new-name').value.trim(), group = $('#lib-new-group').value;
+        if (!name) return Toast.show('请输入动作名称');
+        const items = catalog();
+        if (items.some(item => normalize(item.name) === normalize(name))) return Toast.show('动作库中已有这个动作');
+        const item = {id:logId(),name,group};
+        item.measure = $('#lib-new-mode').value || defaultMode(item);
+        if (!Data.saveLib([...items, item])) return;
+        $('#lib-search').value = name;
+        $('#lib-new-name').value = '';
+        $('#lib-new-mode').value = '';
+        toggleLibraryForm();
+        renderLibrary();
+        Toast.show('已添加 ' + name);
+    });
+    on('#lib-list','change', e => {
+        const field = e.target.closest('[data-lib-measure]');
+        if (!field) return;
+        const items = [...catalog()];
+        const idx = Number(field.closest('[data-index]').dataset.index);
+        items[idx] = { ...items[idx], measure:field.value };
+        if (Data.saveLib(items)) Toast.show('已更新默认单位，历史记录不变');
+        else renderLibrary();
+    });
+    click('#lib-list', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const items = [...catalog()];
+        const idx = Number(btn.closest('[data-index]').dataset.index);
+        if (btn.hasAttribute('data-lib-del')) {
+            if (!confirm('从动作库移除「' + items[idx].name + '」？历史记录会保留。')) return;
+            items.splice(idx,1);
+        } else {
+            const dir = Number(btn.dataset.libMove);
+            let next = idx + dir;
+            while (items[next] && items[next].group !== items[idx].group) next += dir;
+            if (!items[next]) return;
+            [items[idx],items[next]] = [items[next],items[idx]];
+        }
+        if (Data.saveLib(items)) renderLibrary();
+    });
 
-    // Apply theme
-    Theme.load();
-    updateChartDefaults();
+    click('#btn-theme-toggle', () => Theme.toggle());
+    click('#btn-save-banner', () => {
+        if (!Data.saveBanner($('#settings-banner').value)) return;
+        $('#header-banner').textContent = Data.state.banner;
+        Toast.show('标语已更新');
+    });
+    click('#btn-export-json', exportJSON);
+    click('#btn-import-trigger', () => $('#import-file').click());
+    on('#import-file','change', e => importJSON(e.target));
+    click('#btn-export-md', exportMarkdown);
+    click('#btn-clear-data', clearFitlog);
 
-    // Set banner
-    $('#header-banner').textContent = Data.state.banner;
-    $('#settings-banner').value = Data.state.banner;
-
-    // Bind events
-    initEvents();
-
-    // Initial render
-    renderDashboard();
-
-    // Hide editor initially
-    $('#editor-overlay').classList.add('hidden');
+    click('#btn-editor-cancel', () => Editor.close());
+    click('#btn-editor-save', () => Editor.save());
+    click('#btn-delete-log', () => Editor.deleteLog());
+    click('#btn-delete-draft', () => {
+        if (confirm('丢弃当前未完成的训练吗？') && Data.clearDraft()) Editor.close(true);
+    });
+    on('#edit-exercises','change', e => {
+        const modeSelect = e.target.closest('[data-set-mode]');
+        if (!modeSelect) return;
+        const ex = Editor.current.exercises[Number(modeSelect.dataset.setMode)];
+        // Preserve inactive fields so switching back recovers what was typed.
+        ex.measure = modeSelect.value;
+        Editor.changed();
+    });
+    on('#editor-scroll','input', e => {
+        if (e.target.hasAttribute('data-set-mode')) return;
+        if (e.target.id === 'edit-lib-search') {
+            Editor.group = '';
+            Editor.renderLibGrid();
+            $('#edit-groups').scrollLeft = 0;
+            return;
+        }
+        const set = e.target.dataset.editorSet;
+        if (set) {
+            const [i,j,key] = set.split(':');
+            Editor.current.exercises[i].sets[j][key] = Number(e.target.value) || 0;
+        }
+        Editor.handleInput();
+    });
+    on('#edit-exercises','focusin', e => {
+        if (e.target.matches('input')) e.target.select();
+    });
+    click('#editor-scroll', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const ds = btn.dataset;
+        if (ds.editorRmex != null) Editor.removeExercise(Number(ds.editorRmex));
+        if (ds.editorRmset) Editor.removeSet(...ds.editorRmset.split(':').map(Number));
+        if (ds.editorAddset != null) Editor.addSet(Number(ds.editorAddset));
+        if (ds.editorAddex != null) Editor.addExercise(ds.editorAddex);
+        if (ds.group != null) {
+            Editor.group = ds.group;
+            $('#edit-lib-search').value = '';
+            Editor.renderLibGrid();
+            $('#edit-groups [aria-pressed=true]').scrollIntoView({ inline: 'nearest', block: 'nearest' });
+        }
+    });
+    document.addEventListener('keydown',e => {
+        if (e.key !== 'Escape' || $('#timer-widget').open) return;
+        if (Editor.current) Editor.close();
+        else if (Router.current === 'settings') leaveSettings();
+    });
+    click('#quick-timer', () => Timer.show());
+    click('#btn-timer-toggle', () => Timer.show());
+    click('#btn-timer-close', () => $('#timer-widget').close());
+    click('#btn-timer-action', () => Timer.toggle());
+    click('#btn-timer-reset', () => Timer.reset());
+    window.addEventListener('pageshow', () => Timer.restore());
+    window.addEventListener('storage', e => {
+        if (e.key === Timer.key || e.key === null) Timer.restore();
+    });
+    $$('[data-timer-set]').forEach(btn => btn.onclick = () => Timer.set(Number(btn.dataset.timerSet)));
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            Timer.restore();
+            if (Router.current === 'home' && !Editor.current) renderDashboard();
+        }
+    });
+    initSwipeGestures();
 }
 
-init();
+Data.load();
+Theme.load();
+updateChartDefaults();
+$('#header-banner').textContent = Data.state.banner;
+$('#settings-banner').value = Data.state.banner;
+$('[data-nav="sleep"]').hidden = $('#tab-sleep').hidden = !SHOW_SLEEP;
+initEvents();
+Timer.restore();
+Router.switchTo('home');
 </script>
 </body>
 </html>
