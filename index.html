@@ -102,11 +102,8 @@ label :is(input, select, textarea) { margin-top: 7px; }
     height: 100vh; height: 100dvh; padding-top: var(--top); background: var(--bg);
 }
 .bar { display: flex; align-items: center; flex: none; height: 72px; padding: 0 calc(var(--pad) - 9px) 0 var(--pad); }
-.brand {
-    margin-right: auto; flex-shrink: 0; gap: 4px; font: italic 1000 25px/1 Arial, sans-serif;
-    letter-spacing: -1.35px; -webkit-text-stroke: 1px;
-}
-.brand svg { width: 34px; height: 32px; }
+.brand { margin-right: auto; flex-shrink: 0; }
+.brand svg { width: 124px; height: auto; display: block; }
 #header-banner {
     font-size: 13px; color: var(--muted); margin: 0 auto 0 14px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -115,7 +112,7 @@ label :is(input, select, textarea) { margin-top: 7px; }
 #quick-timer .icon, #settings .icon { width: 24px; height: 24px; }
 #settings.selected { background: var(--soft); color: var(--blue); }
 @media (hover: hover) { .icon-btn:hover { background: var(--soft); color: var(--blue); } }
-main, #editor-scroll { overflow-y: auto; flex: 1; overscroll-behavior: contain; padding: 4px var(--pad) 28px; scrollbar-width: none; }
+main, #editor-scroll { overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; padding: 4px var(--pad) 28px; scrollbar-width: none; }
 main::-webkit-scrollbar, #editor-scroll::-webkit-scrollbar, #edit-groups::-webkit-scrollbar { display: none; }
 .tab-content { display: none; }
 .tab-content.active { animation: enter .2s ease-out; }
@@ -342,6 +339,71 @@ select.measure-select:not(#log-range) {
 #quick-timer span:empty { display: none; }
 #quick-timer:has(span:not(:empty)) { width: auto; padding: 0 10px; border-radius: 20px; background: var(--soft); color: var(--blue); font-size: 15px; }
 #quick-timer:has(span:not(:empty)) .icon { width: 19px; }
+
+/* Use the actual edges of the installed window, even when 100dvh is shorter. */
+:root.standalone { overflow: hidden; overscroll-behavior: none; }
+.standalone :is(#app, #editor-overlay) {
+    position: fixed; inset: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    height: auto; margin: 0 auto;
+}
+/* Some iOS windows end above the home indicator but still report its inset. */
+:root.short-window { --bottom: 0px; }
+.short-window nav { background-color: var(--bg); }
+
+@media (max-width: 599px) {
+    :root { --pad: clamp(14px, 4.2vw, 18px); font-size: 15px; }
+    h2 { font-size: 18px; letter-spacing: -.2px; }
+    h3, .chart h3, .set-card h3, #lib-list summary b { font-size: 15px; }
+    p, .filter, .link { font-size: 13px; }
+    .stack, .tab-content.active { gap: 12px; }
+    .card, #editor-scroll .card { padding: 14px; border-radius: 17px; }
+    #lib-list { padding-block: 2px; }
+    #lib-list summary { min-height: 52px; }
+    .lib-info b, .days button { font-size: 14px; }
+    .prs b { font-size: 20px; }
+
+    /* A solid, full-width top edge lets WebKit tint the status bar without
+       blurring the controls. Keep its inset inside the bar, exactly once. */
+    #app { --bar-height: 52px; }
+    #editor-overlay { --bar-height: 56px; }
+    #app, #editor-overlay { padding-top: calc(var(--top) + var(--bar-height)); }
+    #app > .bar, #editor-overlay > .bar {
+        position: fixed; inset: 0 0 auto; z-index: 2; background-color: var(--bg);
+        height: calc(var(--top) + var(--bar-height)); padding-top: var(--top);
+    }
+    .brand svg { width: 100px; }
+    #header-banner { font-size: 12px; margin-left: 11px; }
+    #quick-timer .icon, #settings .icon { width: 21px; height: 21px; }
+    #editor-title { font-size: 16px; }
+    nav { padding: 2px 6px max(3px, var(--bottom)); }
+    nav button { height: 48px; gap: 2px; font-size: 11px; }
+    nav .icon { width: 21px; height: 21px; }
+
+    #tab-home { gap: 11px; }
+    .hero { padding: 15px 17px 14px; border-radius: 20px; }
+    .hero-art { height: 119px; width: min(52%, calc(100% - 162px)); }
+    .hero h2 { font-size: 14px; }
+    .total { font-size: 14px; gap: 7px; margin: 4px 0; }
+    .total b { font-size: 44px; letter-spacing: -1px; }
+    .metrics { gap: 7px; font-size: 12px; }
+    .metrics b, .week b { font-size: 14px; }
+    .week { margin-top: 12px; padding-top: 9px; }
+    .week button { gap: 2px; }
+    .week b { width: 28px; line-height: 28px; }
+    #btn-new-workout { min-height: 48px; font-size: 16px; margin-top: 12px; border-radius: 15px; }
+    #btn-new-workout .icon { width: 20px; height: 20px; }
+    .section-heading { margin-bottom: 4px; }
+    #log-list { gap: 10px; }
+    .entry { padding: 12px 14px; }
+    .entry-title { gap: 9px; }
+    .entry-title strong { font-size: 15px; }
+    .entry-title small { margin-top: 1px; font-size: 12px; }
+    .entry-badge { width: 36px; height: 36px; border-radius: 11px; }
+    .entry-badge svg.icon { width: 21px; height: 21px; }
+    .entry .exercise { font-size: 13px; margin-top: 8px; }
+    .entry .exercise:first-of-type { padding-top: 9px; margin-top: 9px; }
+    .entry p { margin-top: 8px; font-size: 12px; }
+}
 @media (max-width: 365px) {
     .day-dots .group-dot { width: 6px; height: 6px; }
     #lib-list summary { gap: 7px; }
@@ -351,30 +413,27 @@ select.measure-select:not(#log-range) {
     .set-row.set-head { font-size: 11px; }
     .lib-row button { width: 34px; }
     .exercise b { gap: 5px; }
-    .bar { height: 62px; }
-    .hero { padding-inline: 15px; padding-top: 16px; }
-    .metrics { gap: 5px; font-size: 12px; }
-    .metrics b { font-size: 14px; }
-    .hero-art { width: calc(100% - 148px); top: -6px; }
+    .hero { padding-inline: 14px; }
+    .metrics { gap: 5px; }
+    .hero-art { width: calc(100% - 148px); top: -7px; }
     .card, #editor-scroll .card { padding: 13px; }
     .cols { gap: 7px; }
-    .entry-title small { font-size: 12px; }
     input, select { padding-inline: 7px; }
     .edit-meta { grid-template-columns: 1fr 72px; }
     .three select:not(#log-range) { padding-inline: 7px 20px; background-position: right 4px center; }
 }
 @media (max-height: 690px) and (max-width: 599px) {
-    .bar { height: 58px; }
-    .hero { padding-block: 15px 11px; }
-    .total b { font-size: 46px; }
-    .hero-art { height: 122px; }
-    .week { margin-top: 10px; padding-top: 9px; }
+    #app { --bar-height: 48px; }
+    .hero { padding-block: 12px; }
+    .total b { font-size: 39px; }
+    .hero-art { height: 110px; }
+    .week { margin-top: 10px; }
     .week button { gap: 1px; }
     #tab-home { gap: 9px; }
-    #btn-new-workout { min-height: 50px; margin-top: 12px; }
+    #btn-new-workout { min-height: 44px; margin-top: 10px; }
     .empty { padding-top: 3px; }
     .empty svg { width: 95px; margin-bottom: 6px; }
-    nav button { height: 52px; }
+    nav button { height: 44px; }
 }
 @media (min-width: 600px) {
     #app, #editor-overlay { border-inline: 1px solid var(--line); box-shadow: 0 0 90px #2147870e; }
@@ -425,10 +484,15 @@ select.measure-select:not(#log-range) {
 <div id="app">
     <header class="bar">
         <button class="brand" id="home-link" aria-label="FitLog 首页">
-            <svg viewBox="0 0 38 34" fill="currentColor" aria-hidden="true">
-                <path fill="#ff7221" d="M9 2H37L33 10H6Z"/>
-                <path fill="#2963ef" d="M5 13H29L25 21H12L8 32H0Z"/>
-            </svg>FITLOG
+            <svg viewBox="0 0 120 28" fill="currentColor" aria-hidden="true">
+                <path fill="#ff7221" d="M8 2H30L27.5 8H5.5Z"/>
+                <path fill="#2963ef" d="M5 10H24L21 16H10L7 26H0Z"/>
+                <g transform="translate(3) skewX(-12)" fill-rule="evenodd">
+                    <path d="M36 5H48V9H41V12H47V16H41V23H36Z M50 5H55V23H50Z M56.5 5H70V9H65.75V23H60.75V9H56.5Z"/>
+                    <path d="M72 5H77V19H83V23H72Z M92 4.6C97.5 4.6 100 8.3 100 14S97.5 23.4 92 23.4 84 19.7 84 14 86.5 4.6 92 4.6Z M92 8.7C89.8 8.7 89 10.7 89 14S89.8 19.3 92 19.3 95 17.3 95 14 94.2 8.7 92 8.7Z"/>
+                    <path d="M117.5 11H112.6Q112 8.7 109.8 8.7C107.5 8.7 106.5 11 106.5 14S107.4 19.4 110 19.4Q112.7 19.4 113 16.6H109.6V13H117.7V15C117.7 20.2 115 23.4 109.9 23.4 104.5 23.4 101.5 20 101.5 14S104.6 4.6 109.9 4.6Q116.5 4.6 117.5 11Z"/>
+                </g>
+            </svg>
         </button>
         <span id="header-banner"></span>
         <button class="icon-btn" id="quick-timer" aria-label="休息计时器"><svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg><span></span></button>
@@ -2083,6 +2147,26 @@ function initEvents() {
     initSwipeGestures();
 }
 
+function fitInstalledWindow() {
+    if (!navigator.standalone && !matchMedia('(display-mode: standalone)').matches) return;
+    const root = document.documentElement;
+    root.classList.add('standalone');
+    const bar = $('#app > .bar');
+    const syncInsets = () => {
+        const top = parseFloat(getComputedStyle(bar).paddingTop);
+        const gap = screen.height - $('#app').getBoundingClientRect().bottom;
+        // Only discount a second inset when the missing height matches the status bar.
+        // A keyboard, split view or a normal Safari tab must not trigger this case.
+        root.classList.toggle('short-window', top > 0 && Math.abs(gap - top) < 2
+            && Math.abs(innerWidth - screen.width) < 2 && innerWidth < 600);
+    };
+    syncInsets();
+    window.addEventListener('resize', syncInsets);
+    window.addEventListener('pageshow', syncInsets);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncInsets(); });
+}
+
+fitInstalledWindow();
 Data.load();
 Theme.load();
 updateChartDefaults();
