@@ -4,8 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#f5f7fb">
+    <script>
+        if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('standalone');
+        }
+    </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 34'%3E%3Cpath fill='%23ff7221' d='M9 2H37L33 10H6Z'/%3E%3Cpath fill='%232963ef' d='M5 13H29L25 21H12L8 32H0Z'/%3E%3C/svg%3E">
     <title>FitLog | 悦动记录</title>
     <style>
@@ -23,7 +27,8 @@
     --active: #ec5d0b;
     --red: #c83b36;
     --pad: clamp(16px, 4.8vw, 24px);
-    --top: env(safe-area-inset-top, 0px);
+    --status-inset: env(safe-area-inset-top, 0px);
+    --top: var(--status-inset);
     --bottom: env(safe-area-inset-bottom, 0px);
     font: 16px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
     font-variant-numeric: tabular-nums;
@@ -199,12 +204,48 @@ nav [data-nav=home][aria-current] .icon { fill: #ff781c22; }
 .tired, .legend span:last-child { --dot: var(--orange); }
 .legend { display: flex; gap: 18px; margin-top: 16px; font-size: 12px; justify-content: center; }
 .legend span::before { margin-right: 5px; vertical-align: 2px; }
-.prs .card { padding: 16px 2px; color: var(--muted); text-align: center; font-size: 13px; }
-.prs b { display: block; font-size: 24px; color: var(--ink); margin: 5px auto 0; }
+.stats-range { display: flex; background: var(--surface); border-radius: 13px; padding: 3px; }
+.stats-range button { font-size: 12px; color: var(--muted); min-height: 34px; padding-inline: 12px; border-radius: 10px; }
+.stats-range [aria-pressed=true] { color: #fff; background: #2865ee; }
+.prs .card { padding: 12px 2px; color: var(--muted); text-align: center; font-size: 12px; }
+.prs span { display: flex; align-items: center; justify-content: center; gap: 5px; margin-bottom: 4px; }
+.prs span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--series); }
+.prs b { font-size: 22px; color: var(--ink); }
 .chart h3 { font-size: 16px; }
-.chart > div { position: relative; margin-top: 18px; }
+#tab-sleep .chart > div { position: relative; margin-top: 18px; }
 .chart canvas { width: 100%; }
 .chart p { padding: 22px 0; text-align: center; }
+.chart-readout { font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart-readout time { color: var(--muted); white-space: nowrap; }
+.chart-readout .values { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.values b { font-size: 23px; letter-spacing: -.45px; }
+.values .unit { color: var(--muted); }
+.values .step { width: 44px; color: var(--blue); }
+.values .step:first-of-type { margin-left: auto; }
+.values .step .icon { width: 18px; }
+.chart-readout .lifts { display: flex; gap: 6px; margin: 6px 0; }
+.lifts button { flex: 1; display: grid; grid-template-columns: auto auto; background: var(--field); border-radius: 10px; font-size: 12px; gap: 0 5px; padding-block: 5px; }
+.lifts button::before { content: ""; background: var(--series); width: 8px; height: 8px; border-radius: 50%; }
+.lifts button b { grid-column: 1 / -1; font-size: 14px; }
+.lifts button[aria-pressed=false] { opacity: .48; text-decoration: line-through; }
+.chart-reset { font-size: 12px; min-height: 36px; color: var(--blue); padding-inline: 5px; }
+.plot { position: relative; height: clamp(154px, 21vh, 210px); margin-top: 6px; cursor: crosshair;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.plot canvas, .chart-cursor { pointer-events: none; }
+.chart-cursor { position: absolute; left: 0; top: 0; width: 1px; background: var(--muted); background: color-mix(in srgb,var(--muted) 40%,transparent); }
+.chart-cursor.bars { background: var(--series); border-radius: 4px 4px 0 0; }
+.chart-cursor.bars::before {
+    content: ""; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    height: var(--extent); width: max(14px, 115%); background: var(--series); opacity: .11; border-radius: 4px;
+}
+.chart-cursor i { position: absolute; top: 0; left: -5px; width: 11px; height: 11px; background: var(--series);
+    border: 2px solid var(--surface); border-radius: 50%; box-shadow: 0 1px 5px #00183026; }
+.plot:focus-visible { border-radius: 8px; }
+@media (max-width: 365px) {
+    .stats-range button { padding-inline: 9px; }
+    .chart-readout time { font-size: 11px; }
+    .chart-readout .row { gap: 3px; }
+}
 #sleep-date { width: auto; max-width: 58%; background: var(--surface); }
 .lib-row { display: flex; align-items: center; padding-block: 4px; }
 .lib-row button { width: 40px; color: var(--muted); }
@@ -340,15 +381,37 @@ select.measure-select:not(#log-range) {
 #quick-timer:has(span:not(:empty)) { width: auto; padding: 0 10px; border-radius: 20px; background: var(--soft); color: var(--blue); font-size: 15px; }
 #quick-timer:has(span:not(:empty)) .icon { width: 19px; }
 
-/* Use the actual edges of the installed window, even when 100dvh is shorter. */
+/* Set the document height at launch, before the installed WebKit view settles.
+   Keep controls within the actual visible window even when iOS clips the root. */
 :root.standalone { overflow: hidden; overscroll-behavior: none; }
+.standalone, .standalone body { height: 100vh; min-height: var(--launch-height, 0px); }
 .standalone :is(#app, #editor-overlay) {
     position: fixed; inset: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
     height: auto; margin: 0 auto;
 }
 /* Some iOS windows end above the home indicator but still report its inset. */
 :root.short-window { --bottom: 0px; }
-.short-window nav { background-color: var(--bg); }
+@media (max-width: 599px) {
+    /* Older Home Screen icons can frost the first rows below the status bar. */
+    :root.standalone { --top: calc(var(--status-inset) + min(28px, var(--status-inset))); }
+    .standalone .status-edge {
+        position: fixed; z-index: 4; inset: 0 0 auto; height: min(12px, var(--status-inset));
+        background-color: var(--bg); pointer-events: none;
+    }
+    .short-window #app > nav {
+        position: absolute; bottom: 5px; left: var(--pad); right: var(--pad);
+        border: 1px solid var(--line); border-radius: 25px;
+        padding: 2px 4px; box-shadow: 0 4px 16px #13264117;
+    }
+    .short-window #main-scroll { padding-bottom: 75px; scroll-padding-bottom: 75px; }
+    .short-window #app::after {
+        content: ""; position: absolute; inset: auto 0 0; height: 72px; pointer-events: none;
+        background: linear-gradient(transparent, var(--bg) 90%);
+    }
+    .short-window nav button { height: 44px; flex-direction: row; gap: 4px; font-size: 12px; }
+    .short-window nav button[aria-current] { background: color-mix(in srgb, var(--orange) 12%, transparent); border-radius: 22px; }
+    .short-window nav .icon { width: 18px; height: 18px; }
+}
 
 @media (max-width: 599px) {
     :root { --pad: clamp(14px, 4.2vw, 18px); font-size: 15px; }
@@ -461,6 +524,7 @@ select.measure-select:not(#log-range) {
     </style>
 </head>
 <body>
+<div class="status-edge" aria-hidden="true"></div>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10 10.6 3a2 2 0 0 1 2.8 0L21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M9.5 16h5"/></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M8 3v4m8-4v4M3 10h18M8 14h.1m4 0h.1m3.8 0h.1M8 17.5h.1m4 0h.1"/></symbol>
@@ -593,16 +657,20 @@ select.measure-select:not(#log-range) {
             <div class="stack" id="calendar-detail"></div>
         </section>
         <section id="tab-stats" class="tab-content">
-            <h2>训练统计</h2>
-            <div class="cols three prs">
-                <div class="card">深蹲 PR<b id="pr-squat"></b> kg</div>
-                <div class="card">卧推 PR<b id="pr-bench"></b> kg</div>
-                <div class="card">硬拉 PR<b id="pr-deadlift"></b> kg</div>
+            <div class="row stats-top">
+                <h2>训练统计</h2>
+                <div class="stats-range" role="group" aria-label="图表时间范围">
+                    <button data-days="30" aria-pressed="false">30 天</button>
+                    <button data-days="90" aria-pressed="false">90 天</button>
+                    <button data-days="0" aria-pressed="true">全部</button>
+                </div>
             </div>
-            <div class="card chart"><h3>总训练容量 (kg)</h3><div><canvas id="volume-chart" role="img" aria-label="总训练容量 (kg)"></canvas></div></div>
-            <div class="card chart"><h3>深蹲、卧推与硬拉 (kg)</h3><div><canvas id="sbd-chart" role="img" aria-label="深蹲、卧推与硬拉 (kg)"></canvas></div></div>
-            <div class="card chart"><h3>体重 (kg)</h3><div><canvas id="weight-chart" role="img" aria-label="体重 (kg)"></canvas></div></div>
-            <div class="card chart"><h3>体脂率 (%)</h3><div><canvas id="fat-chart" role="img" aria-label="体脂率 (%)"></canvas></div></div>
+            <div class="cols three prs" role="group" aria-label="历史最高重量">
+                <div class="card"><span>深蹲 PR</span><b id="pr-squat"></b> kg</div>
+                <div class="card"><span>卧推 PR</span><b id="pr-bench"></b> kg</div>
+                <div class="card"><span>硬拉 PR</span><b id="pr-deadlift"></b> kg</div>
+            </div>
+            <div id="trend-charts" class="stack"></div>
         </section>
         <section hidden id="tab-sleep" class="tab-content">
             <div class="row"><h2>睡眠记录</h2><input id="sleep-date" type="date" aria-label="睡眠日期"></div>
@@ -1504,91 +1572,291 @@ function renderSleepCharts() {
         }
     });
 }
-function renderStats() {
-    const logs = Data.state.logs.filter(l => l.exercises.length || l.weight || l.bodyFat).sort((a, b) => new Date(a.date) - new Date(b.date));
-    const isDark = Theme.isDark;
-    updateChartDefaults();
+// A chart is drawn once for each range. Moving the cursor only moves DOM markers
+// and updates the readout, so scrubbing never animates or redraws the canvas.
+const lifts = [
+    {key:'squat', label:'深蹲', color:GROUP_COLORS['腿部']},
+    {key:'bench', label:'卧推', color:GROUP_COLORS['胸部']},
+    {key:'deadlift', label:'硬拉', color:GROUP_COLORS['背部']}
+];
+const trends = [
+    {id:'volume', title:'训练容量', series:[{key:'volume',color:'#ff781f'}], bars:true},
+    {id:'sbd', title:'三大项最高重量', series:lifts},
+    {id:'weight', title:'体重', series:[{key:'weight',color:'#ff781f'}]},
+    {id:'fat', title:'体脂率', series:[{key:'fat',color:'#387bfa'}], unit:'%'}
+];
+const statsView = {days:0, logs:null, dark:null, plots:[]};
+const chartNumber = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-    // PRs
-    const prs = { s: 0, b: 0, d: 0 };
-    logs.forEach(l => (l.exercises || []).forEach(ex => {
-        if (!countsForVolume(ex)) return;
-        const max = Math.max(...ex.sets.map(s => s.weight || 0));
-        if (ex.name.includes('深蹲')) prs.s = Math.max(prs.s, max);
-        if (ex.name.includes('卧推')) prs.b = Math.max(prs.b, max);
-        if (ex.name.includes('硬拉')) prs.d = Math.max(prs.d, max);
-    }));
-    $('#pr-squat').textContent = prs.s || '--';
-    $('#pr-bench').textContent = prs.b || '--';
-    $('#pr-deadlift').textContent = prs.d || '--';
-
-    const labels = logs.map(l => l.date.slice(5));
-    const zoom = Charts.zoomOpts();
-
-    // Volume chart
-    Charts.create('volume-chart', {
-        type: 'bar',
-        data: {
-            labels,
-            datasets: [{
-                label: '容量',
-                data: logs.map(l => l.exercises.some(countsForVolume) ? calcVolume(l) : null),
-                backgroundColor: isDark ? 'rgba(251,146,60,0.3)' : 'rgba(234,88,12,0.25)',
-                borderColor: isDark ? '#fb923c' : '#ea580c',
-                borderWidth: 1, borderRadius: 6
-            }]
-        },
-        options: { plugins: { legend: { display: false }, zoom }, scales: { y: { beginAtZero: true } } }
-    });
-
-    // Match the PR cards when multiple variants of one lift share a log.
-    function topLift(log, name) {
-        const weights = log.exercises.filter(ex => countsForVolume(ex) && ex.name.includes(name))
-            .flatMap(ex => ex.sets.map(s => Number(s.weight)));
-        return weights.length ? Math.max(...weights) : null;
-    }
-    // SBD chart
-    Charts.create('sbd-chart', {
-        type: 'line',
-        data: {
-            labels,
-            datasets: [
-                { label: '深蹲', data: logs.map(l => topLift(l, '深蹲')), borderColor: GROUP_COLORS['腿部'], tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 },
-                { label: '卧推', data: logs.map(l => topLift(l, '卧推')), borderColor: GROUP_COLORS['胸部'], tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 },
-                { label: '硬拉', data: logs.map(l => topLift(l, '硬拉')), borderColor: GROUP_COLORS['背部'], tension: 0.4, spanGaps: true, borderWidth: 2, pointRadius: 2 }
-            ]
-        },
-        options: { plugins: { zoom } }
-    });
-
-    // Weight chart
-    Charts.create('weight-chart', {
-        type: 'line',
-        data: {
-            labels,
-            datasets: [{
-                data: logs.map(l => l.weight), borderColor: '#f97316',
-                backgroundColor: isDark ? 'rgba(249,115,22,0.08)' : 'rgba(249,115,22,0.1)',
-                fill: true, tension: 0.4, pointRadius: 2, borderWidth: 2
-            }]
-        },
-        options: { plugins: { legend: { display: false }, zoom } }
-    });
-
-    // Body fat chart
-    Charts.create('fat-chart', {
-        type: 'line',
-        data: {
-            labels,
-            datasets: [{
-                data: logs.map(l => l.bodyFat), borderColor: '#3975ef',
-                backgroundColor: isDark ? 'rgba(57,117,239,0.08)' : 'rgba(57,117,239,0.1)',
-                fill: true, tension: 0.4, pointRadius: 2, borderWidth: 2
-            }]
-        },
-        options: { plugins: { legend: { display: false }, zoom } }
-    });
+function trainingRows() {
+    const daily = new Map();
+    const rows = Data.state.logs.filter(log => log.exercises.length || log.weight || log.bodyFat)
+        .sort((a,b) => a.date.localeCompare(b.date)).map(log => {
+            const date = log.date;
+            daily.set(date, 1 + (daily.get(date) || 0));
+            const row = {date, session:daily.get(date),
+                weight: +log.weight > 0 ? +log.weight : null,
+                fat: +log.bodyFat > 0 ? +log.bodyFat : null};
+            const strength = log.exercises.filter(countsForVolume);
+            if (strength.length) row.volume = calcVolume(log);
+            for (const ex of strength) for (const lift of lifts) {
+                if (!ex.name.includes(lift.label)) continue;
+                for (const set of ex.sets) {
+                    if (+set.weight > (row[lift.key] || 0)) row[lift.key] = +set.weight;
+                }
+            }
+            return row;
+        });
+    for (const row of rows) row.caption = row.date + (daily.get(row.date)>1 ? ' · 第'+row.session+'次' : '');
+    return rows;
 }
+
+function renderStats() {
+    const view = statsView;
+    const today = getToday();
+    if (view.logs === Data.state.logs && view.dark === Theme.isDark && view.range === view.days && view.today === today) {
+        view.plots.forEach(plot => plot.resize());
+        return;
+    }
+    view.plots.forEach(plot => plot.destroy());
+    view.plots = [];
+    const rows = trainingRows();
+    for (const lift of lifts) {
+        const node = $('#pr-'+lift.key);
+        node.parentNode.style.setProperty('--series',lift.color);
+        node.textContent = rows.reduce((best,r) => Math.max(best,r[lift.key] || 0),0) || '—';
+    }
+    const start = new Date();
+    start.setDate(start.getDate() - view.days + 1);
+    const cutoff = formatISO(start);
+    const range = view.days ? rows.filter(r => r.date >= cutoff && r.date <= today) : rows;
+    const cards = $('#trend-charts');
+    cards.replaceChildren();
+    for (const trend of trends) {
+        const relevant = range.filter(row => trend.series.some(s => Number.isFinite(row[s.key])));
+        const card = document.createElement('section');
+        card.className = 'card chart';
+        cards.append(card);
+        const plot = createTrend(card, trend, relevant);
+        if (plot) view.plots.push(plot);
+    }
+    Object.assign(view,{logs:Data.state.logs, dark:Theme.isDark, range:view.days, today});
+}
+
+function createTrend(card, {id, title, series, bars = false, unit = 'kg'}, rows) {
+    const multiple = series.length > 1;
+    const n = rows.length;
+    if (!n || !window.Chart) {
+        card.innerHTML = `<h3>${title}</h3><canvas hidden id="${id}-chart"></canvas>
+            <p>${!window.Chart ? '图表暂时不可用' : statsView.days ? '这段时间暂无记录' : '暂无记录'}</p>`;
+        return;
+    }
+    card.innerHTML = `
+        <div class="chart-readout">
+            <div class="row"><h3>${title}</h3><time></time></div>
+            ${multiple ? `<div class="lifts">${series.map(s => `<button style="--series:${s.color}" aria-pressed="true">${s.label}<b></b></button>`).join('')}</div>` :
+            `<div class="values"><b></b><span class="unit">${unit}</span>
+                <button class="step" aria-label="上一条${title}">${icon('back')}</button>
+                <button class="step" aria-label="下一条${title}">${icon('next')}</button></div>`}
+        </div>
+        <div class="plot" tabindex="0" role="slider" aria-label="${title}，左右移动查看记录"
+            aria-valuemin="1" aria-valuemax="${n}">
+            <canvas id="${id}-chart" aria-hidden="true"></canvas>
+            <div aria-hidden="true" class="chart-cursor${bars ? ' bars' : ''}" style="--series:${series[0].color}">
+                ${bars ? '' : series.map(s => `<i style="--series:${s.color}"></i>`).join('')}
+            </div>
+        </div>
+        <button hidden class="chart-reset">还原缩放</button>`;
+    const plot = card.querySelector('.plot');
+    const cursor = plot.querySelector('.chart-cursor');
+    const pins = Array.from(cursor.children);
+    const date = card.querySelector('time');
+    const fields = card.querySelectorAll('b');
+    const toggles = card.querySelectorAll('.lifts button');
+    const steps = card.querySelectorAll('.step');
+    const reset = card.querySelector('.chart-reset');
+    const color = series[0].color;
+    let index = n - 1;
+    let lo = 0, hi = n - 1;
+
+    function select(next, force = false) {
+        next = clamp(next,lo,hi);
+        if (!force && next === index) return;
+        index = next;
+        const row = rows[index];
+        date.textContent = row.caption;
+        date.dateTime = row.date;
+        const spoken = [row.caption];
+        series.forEach((s,i) => {
+            const v = row[s.key];
+            const value = v == null ? '—' : chartNumber.format(v);
+            fields[i].textContent = value + (multiple && v != null ? ' kg' : '');
+            if (v != null) spoken.push((s.label || '') + value + unit);
+        });
+        if (steps.length) {
+            steps[0].disabled = index === 0;
+            steps[1].disabled = index === n-1;
+        }
+        plot.setAttribute('aria-valuenow',index + 1);
+        plot.setAttribute('aria-valuetext',spoken.join('，'));
+        if (chart.width) positionMarkers(chart);
+    }
+    function positionMarkers(c) {
+        const {top, bottom} = c.chartArea;
+        const x = c.scales.x.getPixelForValue(index);
+        if (bars) {
+            const bar = c.getDatasetMeta(0).data[index];
+            const width = Math.max(3,bar.width);
+            cursor.style.setProperty('--extent', (bottom-top)+'px');
+            cursor.style.width = width+'px';
+            cursor.style.height = Math.max(2,bottom - bar.y)+'px';
+            cursor.style.transform = 'translate3d('+(x-width/2)+'px,'+Math.min(bottom-2,bar.y)+'px,0)';
+        } else {
+            cursor.style.transform = 'translate3d('+x+'px,'+top+'px,0)';
+            cursor.style.height = (bottom-top)+'px';
+            series.forEach(({key},i) => {
+                const value = rows[index][key];
+                const pin = pins[i];
+                pin.hidden = value == null || !c.isDatasetVisible(i);
+                if (!pin.hidden) pin.style.transform = 'translateY('+(c.scales.y.getPixelForValue(value)-top-5.5)+'px)';
+            });
+        }
+    }
+    const chart = new Chart(plot.querySelector('canvas'), {
+        type: bars ? 'bar' : 'line',
+        data: {
+            labels: rows.map(r=>r.date.slice(5)),
+            datasets: series.map(s => ({
+                label:s.label || title, data:rows.map(r=>r[s.key] ?? null),
+                borderColor:s.color, borderWidth:bars ? 0 : 2.2,
+                backgroundColor:bars ? color+'70' : s.color+'15',
+                fill:!multiple && !bars, spanGaps:true, tension:.18,
+                pointRadius:n > 24 && !multiple ? 0 : 2.25, pointBackgroundColor:s.color,
+                pointBorderWidth:0, maxBarThickness:26, borderRadius:3, barPercentage:.86
+            }))
+        },
+        plugins:[{id:'selection', afterRender:c=>{ if(c.width) positionMarkers(c); }}],
+        options: {
+            responsive:true, maintainAspectRatio:false, animation:false, events:[],
+            layout:{padding:{top:5,left:1,right:6}},
+            plugins:{legend:{display:false},tooltip:{enabled:false},zoom:false},
+            scales:{
+                x:{offset:true, grid:{display:false},border:{display:false},
+                    ticks:{maxRotation:0, autoSkip:true, maxTicksLimit:5, font:{size:10},padding:5}},
+                y:{beginAtZero:bars, grace:'7%', border:{display:false},grid:{drawTicks:false},
+                    ticks:{maxTicksLimit:5,padding:5,font:{size:10}}}
+            }
+        }
+    });
+    select(index,true);
+
+    // X is a category axis: one index per recorded session, including same-day workouts.
+    function localX(clientX) {
+        return clientX - plot.getBoundingClientRect().left;
+    }
+    function sample(clientX) {
+        select(chart.scales.x.getValueForPixel(localX(clientX)));
+    }
+    function setWindow(first, count) {
+        count = clamp(Math.round(count),Math.min(4,n),n);
+        first = clamp(Math.round(first),0,n-count);
+        if (lo === first && hi === first+count-1) return;
+        lo = first;
+        hi = first + count - 1;
+        index = clamp(index,lo,hi);
+        Object.assign(chart.options.scales.x,{min:lo,max:hi});
+        reset.hidden = count === n;
+        chart.update('none');
+        select(index,true);
+    }
+    function step(next) {
+        if (next < lo) setWindow(next,hi-lo+1);
+        if (next > hi) setWindow(next-(hi-lo),hi-lo+1);
+        select(next);
+    }
+    steps.forEach((button,i)=>button.onclick=()=>step(index+(i ? 1 : -1)));
+    plot.onkeydown = e => {
+        const targets = {ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:n-1};
+        if (!(e.key in targets)) return;
+        e.preventDefault();
+        step(targets[e.key]);
+    };
+    toggles.forEach((button,i)=>button.onclick=()=>{
+        const visible = chart.isDatasetVisible(i);
+        if (visible && chart.getVisibleDatasetCount() === 1) return;
+        button.setAttribute('aria-pressed', String(!visible));
+        chart.setDatasetVisibility(i,!visible);
+        chart.update('none');
+    });
+
+    let frame = 0, pending;
+    function queue(action) {
+        pending = action;
+        if (!frame) frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (plot.isConnected && chart.width) pending();
+        });
+    }
+    function fraction(x) {
+        const area = chart.chartArea;
+        return clamp((localX(x)-area.left)/area.width,0,1);
+    }
+    const pointers = new Map();
+    let pinch = null, touchStart = null;
+    plot.onpointerdown = e => {
+        if (e.button !== 0) return;
+        if (plot.isConnected) plot.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId,e.clientX);
+        if (pointers.size === 1) {
+            // Wait for touch direction: a vertical scroll must leave the selection intact.
+            if (e.pointerType === 'touch') touchStart = {x:e.clientX, y:e.clientY};
+            else sample(e.clientX);
+        } else if (pointers.size === 2) {
+            touchStart = null;
+            const [a,b] = pointers.values();
+            pinch = {span:Math.max(10,Math.abs(b-a)), count:hi-lo+1, anchor:lo+fraction((a+b)/2)*(hi-lo+1)};
+        }
+    };
+    plot.onpointermove = e => {
+        if (!pointers.has(e.pointerId) && e.pointerType !== 'mouse') return;
+        if (pointers.has(e.pointerId)) pointers.set(e.pointerId,e.clientX);
+        if (pinch && pointers.size === 2) {
+            const [a,b] = pointers.values();
+            const count = clamp(Math.round(pinch.count*pinch.span/Math.max(10,Math.abs(b-a))),Math.min(4,n),n);
+            const first = pinch.anchor - fraction((a+b)/2)*count;
+            queue(()=>setWindow(first,count));
+        } else if (!pinch) {
+            if (touchStart) {
+                const dx = Math.abs(e.clientX-touchStart.x);
+                if (dx < 4 || dx < Math.abs(e.clientY-touchStart.y)) return;
+                touchStart = null;
+            }
+            queue(()=>sample(e.clientX));
+        }
+    };
+    plot.onpointerup = plot.onpointercancel = plot.onlostpointercapture = e => {
+        if (!pointers.delete(e.pointerId)) return;
+        if (!pointers.size) {
+            if (touchStart && e.type === 'pointerup' && Math.abs(e.clientY-touchStart.y) < 10) sample(e.clientX);
+            touchStart = pinch = null;
+        }
+    };
+    plot.addEventListener('wheel',e=>{
+        if (!e.ctrlKey || n < 5) return;
+        e.preventDefault();
+        const count = hi-lo+1;
+        const size = clamp(Math.round(count*(e.deltaY < 0 ? .8 : 1.25)),4,n);
+        const left = lo+(count-size)*fraction(e.clientX);
+        queue(()=>setWindow(left,size));
+    },{passive:false});
+    reset.onclick = () => setWindow(0,n);
+    return {
+        resize() { chart.resize(); },
+        destroy() { cancelAnimationFrame(frame); chart.destroy(); }
+    };
+}
+
 
 const Editor = {
     current: null,
@@ -1939,7 +2207,7 @@ function initSwipeGestures() {
 
     main.addEventListener('touchstart', (e) => {
         swiping = false;
-        if (e.touches.length !== 1 || e.target.closest('canvas,input,select,textarea') || Router.current === 'settings') return;
+        if (e.touches.length !== 1 || e.target.closest('.chart,.stats-range,canvas,input,select,textarea') || Router.current === 'settings') return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         swiping = true;
@@ -1964,6 +2232,12 @@ function initEvents() {
     const on = (selector, type, fn) => $(selector).addEventListener(type,fn);
     const click = (selector, fn) => on(selector,'click',fn);
     $$('[data-nav]').forEach(b => b.onclick = () => Router.switchTo(b.dataset.nav));
+    const ranges = $$('[data-days]');
+    ranges.forEach(button => button.onclick = () => {
+        statsView.days = Number(button.dataset.days);
+        ranges.forEach(item => item.setAttribute('aria-pressed',String(item === button)));
+        renderStats();
+    });
     click('#home-link', () => Router.switchTo('home'));
     const leaveSettings = () => Router.switchTo(Router.previous);
     click('#settings', () => Router.current === 'settings' ? leaveSettings() : Router.switchTo('settings'));
@@ -2148,21 +2422,22 @@ function initEvents() {
 }
 
 function fitInstalledWindow() {
-    if (!navigator.standalone && !matchMedia('(display-mode: standalone)').matches) return;
     const root = document.documentElement;
-    root.classList.add('standalone');
-    const bar = $('#app > .bar');
+    if (!root.classList.contains('standalone')) return;
+    const app = $('#app');
     const syncInsets = () => {
-        const top = parseFloat(getComputedStyle(bar).paddingTop);
-        const gap = screen.height - $('#app').getBoundingClientRect().bottom;
-        // Only discount a second inset when the missing height matches the status bar.
-        // A keyboard, split view or a normal Safari tab must not trigger this case.
-        root.classList.toggle('short-window', top > 0 && Math.abs(gap - top) < 2
-            && Math.abs(innerWidth - screen.width) < 2 && innerWidth < 600);
+        const top = parseFloat(getComputedStyle(root).getPropertyValue('--status-inset'));
+        const phone = top > 0 && Math.abs(innerWidth - screen.width) < 2 && innerWidth < 600;
+        // Request a full-height document, but never move the buttons beyond the painted view.
+        root.style.setProperty('--launch-height', phone ? screen.height+'px' : '0px');
+        const gap = screen.height - app.getBoundingClientRect().bottom;
+        root.classList.toggle('short-window', phone && gap >= 16 && gap <= top + 4);
     };
     syncInsets();
     window.addEventListener('resize', syncInsets);
+    window.visualViewport?.addEventListener('resize', syncInsets);
     window.addEventListener('pageshow', syncInsets);
+    if (window.ResizeObserver) new ResizeObserver(syncInsets).observe(app);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncInsets(); });
 }
 
